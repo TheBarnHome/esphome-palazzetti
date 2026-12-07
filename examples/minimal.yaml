@@ -1,0 +1,50 @@
+esphome:
+  name: palazzetti-minimal
+  friendly_name: Palazzetti Minimal
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+  level: DEBUG
+
+uart:
+  id: stove_uart
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 38400
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [palazzetti]
+
+palazzetti:
+  id: stove
+  uart_id: stove_uart
+  update_interval: 15s
+  control_enabled: false
+
+binary_sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    connected:
+      name: Stove communication
+
+text_sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    status:
+      name: Stove raw status
+
+sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    communication_errors:
+      name: Stove communication errors

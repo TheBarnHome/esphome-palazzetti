@@ -1,0 +1,38 @@
+esphome:
+  name: palazzetti-wpalacontrol-esp8266
+  friendly_name: Palazzetti WPalaControl ESP8266
+
+esp8266:
+  board: d1_mini
+
+# The WPalaControl reference application uses UART0 on swapped GPIO15 TX / GPIO13 RX.
+# Disable UART logger output to avoid sharing that hardware UART.
+logger:
+  baud_rate: 0
+
+uart:
+  id: stove_uart
+  tx_pin: GPIO15
+  rx_pin: GPIO13
+  baud_rate: 38400
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+external_components:
+  - source:
+      type: local
+      path: ../components
+    components: [palazzetti]
+
+palazzetti:
+  id: stove
+  uart_id: stove_uart
+  update_interval: 15s
+  control_enabled: false
+
+binary_sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    connected:
+      name: Stove communication

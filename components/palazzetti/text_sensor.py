@@ -1,0 +1,29 @@
+"""Diagnostic text sensors for the Palazzetti hub."""
+
+from __future__ import annotations
+
+import esphome.codegen as cg
+import esphome.config_validation as cv
+from esphome.components import text_sensor
+from esphome.const import CONF_ID
+from esphome.types import ConfigType
+
+from . import DOMAIN, PalazzettiComponent
+
+DEPENDENCIES = [DOMAIN]
+CONF_PALAZZETTI_ID = "palazzetti_id"
+CONF_STATUS = "status"
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
+        cv.Optional(CONF_STATUS): text_sensor.text_sensor_schema(entity_category="diagnostic"),
+    }
+)
+
+
+async def to_code(config: ConfigType) -> None:
+    parent = await cg.get_variable(config[CONF_PALAZZETTI_ID])
+    if status := config.get(CONF_STATUS):
+        entity = await text_sensor.new_text_sensor(status)
+        cg.add(parent.set_status_text_sensor(entity))

@@ -1,0 +1,68 @@
+# ESPHome Palazzetti
+
+> **Pre-alpha — do not use to control a combustion appliance.**
+
+An open-source ESPHome external component for Fumis-controller stoves (including Palazzetti models). It is designed to be local-first and independent of Home Assistant, MQTT and cloud services.
+
+## Current state
+
+The first checked-in implementation is a **read-only transport foundation**. It validates a 38400 8N1 UART, parses checksum-protected Fumis frames without busy-waiting, sends one status read only after a stove poll, has bounded response/backoff timers, and exposes connection/status diagnostics. It has **no production control action**, no automatic start/replay, and no dashboard yet.
+
+| Validation level | Status |
+| --- | --- |
+| Implemented | Non-blocking status read transport and diagnostic entities |
+| Unit tested | Pending simulator tests |
+| Firmware compiled | Pending CI/local compile |
+| Hardware tested | Not tested |
+
+See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), and the audited [feature matrix](docs/feature-matrix.md).
+
+## Installation for development only
+
+```yaml
+external_components:
+  - source:
+      type: local
+      path: components
+
+uart:
+  id: stove_uart
+  tx_pin: GPIO15
+  rx_pin: GPIO13
+  baud_rate: 38400
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+palazzetti:
+  id: stove
+  uart_id: stove_uart
+  update_interval: 15s
+  control_enabled: false
+
+binary_sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    connected:
+      name: Stove communication
+
+text_sensor:
+  - platform: palazzetti
+    palazzetti_id: stove
+    status:
+      name: Stove raw status
+```
+
+The ESP8266 GPIO15 TX / GPIO13 RX example is specific to the documented WPalaControl ESP8266 implementation. It is **not a universal wiring diagram**. WPalaControl ESP32 source uses RX GPIO23 / TX GPIO5. Confirm electrical compatibility, isolation, cable revision and pinout for the exact adapter before connecting anything.
+
+## Safety
+
+A stove controller remains solely responsible for combustion, alarms, interlocks and shutdown cycles. This project will never bypass those controls. Never expose an ESPHome web server directly to the Internet. No hardware has been tested by this repository yet.
+
+## Upstream attribution and licensing blocker
+
+The audited upstream commits are `Domochip/Palazzetti@4eb022a` and `Domochip/WPalaControl@3225541`. Both were used as behavioural references. Neither audited tree contains an explicit license or copyright/reuse notice. Consequently, this project does **not** vendor or redistribute either project's code, assets, schematic, or protocol captures. Release preparation is blocked until upstream licensing/permission and a clean-room review are resolved; see [LICENSE-STATUS.md](docs/LICENSE-STATUS.md).
+
+## Contributing
+
+Contributions must include tests and must not claim hardware validation without an actual controlled hardware test. English is used for code, comments and documentation.
