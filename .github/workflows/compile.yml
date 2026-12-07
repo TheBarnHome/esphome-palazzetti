@@ -6,12 +6,19 @@ on:
     branches: [main]
 
 jobs:
-  esp32-minimal:
+  firmware:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration:
+          - examples/minimal.yaml
+          - examples/esp32-idf-minimal.yaml
+          - examples/wpalacontrol-esp8266.yaml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - run: python -m pip install --upgrade pip esphome
-      - run: esphome compile examples/minimal.yaml
+      - run: esphome compile ${{ matrix.configuration }}

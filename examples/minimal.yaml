@@ -48,3 +48,13 @@ sensor:
     palazzetti_id: stove
     communication_errors:
       name: Stove communication errors
+    temperature_1:
+      name: Stove temperature 1
+    temperature_2:
+      name: Stove temperature 2
+    temperature_3:
+      name: Stove temperature 3
+    temperature_4:
+      name: Stove temperature 4
+    temperature_5:
+      name: Stove temperature 5

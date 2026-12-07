@@ -47,6 +47,8 @@ sensor:
 
 `connected` changes only after a checksum-valid response to the implemented status transaction. `status` is a raw `0xNNNN` controller status word. No semantic mapping is claimed yet. `communication_errors` is the consecutive transaction failure count; it is reset by a successful status response.
 
+`temperature_1` through `temperature_5` are read-only raw controller probe values in °C. The component reads T1–T4 together from `0x200A` and T5 from `0x2012`; it publishes the set only after both reads confirm, so it never presents a partial sample as fresh. Their physical meanings vary by stove model and are intentionally not labelled as room, water, or exhaust temperature.
+
 ## Explicitly unavailable
 
 No `climate`, `number`, `switch`, `select`, `button`, automation action, clock, Chrono, parameter, hidden-parameter, raw read/write, or dashboard configuration exists in this pre-alpha release. Do not write YAML for planned options before they are documented and compiled.

@@ -1,6 +1,5 @@
 #include "palazzetti.h"
 
-#include <algorithm>
 #include <cstring>
 
 #include "esphome/core/application.h"
@@ -9,28 +8,6 @@
 namespace esphome::palazzetti {
 
 ESPHOME_LOG_TAG(TAG, "palazzetti");
-
-bool FumisFrame::valid() const { return this->checksum() == this->bytes[SIZE - 1]; }
-
-uint8_t FumisFrame::checksum() const {
-  uint8_t sum = 0;
-  for (uint8_t index = 0; index < SIZE - 1; index++)
-    sum += this->bytes[index];
-  return sum;
-}
-
-uint16_t FumisFrame::word_at(uint8_t offset) const {
-  return static_cast<uint16_t>(this->bytes[offset]) | (static_cast<uint16_t>(this->bytes[offset + 1]) << 8);
-}
-
-FumisFrame FumisFrame::read(uint16_t address) {
-  FumisFrame frame;
-  frame.bytes[0] = READ;
-  frame.bytes[1] = address & 0xFF;
-  frame.bytes[2] = address >> 8;
-  frame.bytes[SIZE - 1] = frame.checksum();
-  return frame;
-}
 
 void PalazzettiComponent::setup() {
   this->publish_connection_(false);
@@ -53,9 +30,9 @@ void PalazzettiComponent::update() {
 
 void PalazzettiComponent::loop() {
   const uint32_t now = App.get_loop_component_start_time();
-  uint8_t byte;
-  while (this->read_byte(&byte))
-    this->consume_byte_(byte, now);
+  this->read_available([this, now](uint8_t byte) { this->frame_parser_.feed(byte, [this, now](const auto &frame) {
+    this->handle_frame_(frame, now);
+  }); });
 
   if (this->link_state_ == LinkState::LINK_WAITING_RESPONSE && now >= this->response_deadline_)
     this->fail_transaction_("response timeout", now);
@@ -64,54 +41,77 @@ void PalazzettiComponent::loop() {
     this->link_state_ = LinkState::LINK_IDLE;
 }
 
-void PalazzettiComponent::consume_byte_(uint8_t byte, uint32_t now) {
-  if (this->rx_size_ == this->rx_buffer_.size()) {
-    std::memmove(this->rx_buffer_.data(), this->rx_buffer_.data() + 1, this->rx_buffer_.size() - 1);
-    this->rx_size_--;
+void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint32_t now) {
+  if (frame.bytes[0] == protocol::FumisFrame::POLL && this->link_state_ == LinkState::LINK_IDLE &&
+      this->active_transaction_ != TransactionKind::TRANSACTION_NONE && now >= this->next_request_at_) {
+    this->set_timeout(POLL_GUARD_TIMEOUT_ID, POLL_GUARD_MS,
+                      [this]() { this->start_read_(App.get_loop_component_start_time()); });
+    return;
   }
-  this->rx_buffer_[this->rx_size_++] = byte;
 
-  while (this->rx_size_ >= FumisFrame::SIZE) {
-    FumisFrame frame;
-    std::copy_n(this->rx_buffer_.begin(), FumisFrame::SIZE, frame.bytes.begin());
-    if (frame.valid()) {
-      this->handle_frame_(frame, now);
-      std::memmove(this->rx_buffer_.data(), this->rx_buffer_.data() + FumisFrame::SIZE,
-                   this->rx_size_ - FumisFrame::SIZE);
-      this->rx_size_ -= FumisFrame::SIZE;
-      continue;
-    }
-    std::memmove(this->rx_buffer_.data(), this->rx_buffer_.data() + 1, this->rx_size_ - 1);
-    this->rx_size_--;
+  if (frame.bytes[0] != protocol::FumisFrame::RESPONSE || this->link_state_ != LinkState::LINK_WAITING_RESPONSE)
+    return;
+
+  // V1 adapters return an echo of the request. It is structurally identical
+  // to a read response, so it must be consumed before decoding telemetry.
+  if (frame == this->request_frame_) {
+    this->loopback_mode_ = LoopbackMode::LOOPBACK_PRESENT;
+    return;
+  }
+  if (this->loopback_mode_ == LoopbackMode::LOOPBACK_UNKNOWN)
+    this->loopback_mode_ = LoopbackMode::LOOPBACK_ABSENT;
+
+  switch (this->active_transaction_) {
+    case TransactionKind::TRANSACTION_READ_STATUS:
+      this->last_status_ = frame.word_at(1);
+      this->publish_status_(this->last_status_);
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
+      std::memcpy(this->pending_temperatures_.data(), frame.bytes.data() + 1, this->pending_temperatures_.size());
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    case TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY:
+      this->publish_temperatures_(frame.word_at(1));
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_NONE:
+      return;
   }
 }
 
-void PalazzettiComponent::handle_frame_(const FumisFrame &frame, uint32_t now) {
-  if (frame.bytes[0] == FumisFrame::POLL && this->link_state_ == LinkState::LINK_IDLE &&
-      this->active_transaction_ == TransactionKind::TRANSACTION_READ_STATUS && now >= this->next_request_at_) {
-    this->set_timeout(POLL_GUARD_MS, [this]() { this->start_status_read_(App.get_loop_component_start_time()); });
+void PalazzettiComponent::start_read_(uint32_t now) {
+  if (this->link_state_ != LinkState::LINK_IDLE)
     return;
+
+  uint16_t address{};
+  switch (this->active_transaction_) {
+    case TransactionKind::TRANSACTION_READ_STATUS:
+      address = STATUS_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
+      address = TEMPERATURES_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY:
+      address = TEMPERATURE_5_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_NONE:
+      return;
   }
 
-  if (frame.bytes[0] != FumisFrame::RESPONSE || this->link_state_ != LinkState::LINK_WAITING_RESPONSE)
+  this->request_frame_ = protocol::FumisFrame::read(address);
+  this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+  const auto flush_result = this->flush();
+  if (flush_result == uart::UARTFlushResult::UART_FLUSH_RESULT_FAILED ||
+      flush_result == uart::UARTFlushResult::UART_FLUSH_RESULT_TIMEOUT) {
+    this->fail_transaction_("write flush failure", now);
     return;
-
-  if (this->active_transaction_ == TransactionKind::TRANSACTION_READ_STATUS) {
-    this->last_status_ = frame.word_at(1);
-    this->publish_status_(this->last_status_);
-    this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
-    this->link_state_ = LinkState::LINK_IDLE;
-    this->consecutive_failures_ = 0;
-    this->status_clear_warning();
-    this->publish_connection_(true);
   }
-}
-
-void PalazzettiComponent::start_status_read_(uint32_t now) {
-  if (this->link_state_ != LinkState::LINK_IDLE || this->active_transaction_ != TransactionKind::TRANSACTION_READ_STATUS)
-    return;
-  const FumisFrame request = FumisFrame::read(STATUS_ADDRESS);
-  this->write_array(request.bytes.data(), request.bytes.size());
   this->link_state_ = LinkState::LINK_WAITING_RESPONSE;
   this->response_deadline_ = now + RESPONSE_TIMEOUT_MS;
 }
@@ -126,6 +126,31 @@ void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
   this->publish_connection_(false);
   if (this->communication_error_sensor_ != nullptr)
     this->communication_error_sensor_->publish_state(this->consecutive_failures_);
+}
+
+void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
+  const auto word_at = [this](uint8_t offset) {
+    return static_cast<uint16_t>(this->pending_temperatures_[offset]) |
+           (static_cast<uint16_t>(this->pending_temperatures_[offset + 1]) << 8);
+  };
+  const float t1 = static_cast<int16_t>(word_at(4)) / 10.0f;
+  const float t2 = static_cast<int16_t>(word_at(6)) / 10.0f;
+  const float t3 = static_cast<int16_t>(word_at(0));
+  const float t4 = static_cast<int16_t>(word_at(2));
+  const float t5 = static_cast<int16_t>(temperature_5_raw) / 10.0f;
+  const std::array<float, 5> values{{t1, t2, t3, t4, t5}};
+  for (uint8_t index = 0; index < this->temperature_sensors_.size(); index++) {
+    if (this->temperature_sensors_[index] != nullptr)
+      this->temperature_sensors_[index]->publish_state(values[index]);
+  }
+}
+
+void PalazzettiComponent::commit_success_() {
+  this->consecutive_failures_ = 0;
+  this->status_clear_warning();
+  this->publish_connection_(true);
+  if (this->communication_error_sensor_ != nullptr)
+    this->communication_error_sensor_->publish_state(0);
 }
 
 void PalazzettiComponent::publish_connection_(bool connected) {

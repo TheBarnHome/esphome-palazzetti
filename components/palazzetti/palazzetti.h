@@ -8,33 +8,27 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
+#include "fumis_frame.h"
 
 namespace esphome::palazzetti {
-
-/** A single verified Fumis wire frame. */
-struct FumisFrame {
-  static constexpr uint8_t SIZE = 11;
-  static constexpr uint8_t POLL = 0x00;
-  static constexpr uint8_t READ = 0x02;
-  static constexpr uint8_t RESPONSE = 0x02;
-
-  std::array<uint8_t, SIZE> bytes{};
-
-  bool valid() const;
-  uint8_t checksum() const;
-  uint16_t word_at(uint8_t offset) const;
-  static FumisFrame read(uint16_t address);
-};
 
 enum class TransactionKind : uint8_t {
   TRANSACTION_NONE,
   TRANSACTION_READ_STATUS,
+  TRANSACTION_READ_TEMPERATURES_PRIMARY,
+  TRANSACTION_READ_TEMPERATURES_SECONDARY,
 };
 
 enum class LinkState : uint8_t {
   LINK_IDLE,
   LINK_WAITING_RESPONSE,
   LINK_BACKOFF,
+};
+
+enum class LoopbackMode : uint8_t {
+  LOOPBACK_UNKNOWN,
+  LOOPBACK_PRESENT,
+  LOOPBACK_ABSENT,
 };
 
 /**
@@ -54,35 +48,45 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_connected_binary_sensor(binary_sensor::BinarySensor *sensor) { this->connected_binary_sensor_ = sensor; }
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
+  void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
+    if (index < this->temperature_sensors_.size())
+      this->temperature_sensors_[index] = sensor;
+  }
 
  protected:
   static constexpr uint16_t STATUS_ADDRESS = 0x201C;
+  static constexpr uint16_t TEMPERATURES_ADDRESS = 0x200A;
+  static constexpr uint16_t TEMPERATURE_5_ADDRESS = 0x2012;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
   static constexpr uint32_t RETRY_BACKOFF_MS = 500;
   static constexpr uint32_t POLL_GUARD_MS = 2;
-  static constexpr uint8_t MAX_RX_BUFFER = 44;
+  static constexpr uint32_t POLL_GUARD_TIMEOUT_ID = 0;
 
-  void consume_byte_(uint8_t byte, uint32_t now);
-  void handle_frame_(const FumisFrame &frame, uint32_t now);
-  void start_status_read_(uint32_t now);
+  void handle_frame_(const protocol::FumisFrame &frame, uint32_t now);
+  void start_read_(uint32_t now);
   void fail_transaction_(const char *reason, uint32_t now);
   void publish_connection_(bool connected);
   void publish_status_(uint16_t status);
+  void publish_temperatures_(uint16_t temperature_5_raw);
+  void commit_success_();
 
-  std::array<uint8_t, MAX_RX_BUFFER> rx_buffer_{};
+  protocol::FumisFrameParser frame_parser_;
+  protocol::FumisFrame request_frame_{};
+  std::array<uint8_t, 8> pending_temperatures_{};
   uint32_t response_deadline_{0};
   uint32_t next_request_at_{0};
   uint16_t last_status_{0};
-  uint8_t rx_size_{0};
   uint8_t consecutive_failures_{0};
   TransactionKind active_transaction_{TransactionKind::TRANSACTION_NONE};
   LinkState link_state_{LinkState::LINK_IDLE};
+  LoopbackMode loopback_mode_{LoopbackMode::LOOPBACK_UNKNOWN};
   bool control_enabled_{false};
   bool connected_{false};
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};
   text_sensor::TextSensor *status_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
+  std::array<sensor::Sensor *, 5> temperature_sensors_{};
 };
 
 }  // namespace esphome::palazzetti

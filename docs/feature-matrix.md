@@ -13,7 +13,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `initialize()`; `initialize(Stream &)` | Reads initial status/static data; `CR` | Serial required | Synchronous upstream operation is unsafe; use incremental discovery | Hub setup | Planned async discovery |
 | `isInitialized()`; `getLoopBack()` | Initialization/loopback state | — | Diagnostic only; loopback must be measured | Diagnostic text | Planned |
 | `getAllStatus(bool, AllStatusData&)` | Bulk cached/refresh telemetry | Initialized | Cache must have timestamps; reject partial/stale data | Sensors/text/climate | Planned |
-| `getAllTemps(AllTempsData&)` | T1…T5 | Controller response | Do not assign probe semantics generically | `sensor` raw probes | Planned |
+| `getAllTemps(AllTempsData&)` | T1…T5 | Controller response | Do not assign probe semantics generically | `sensor` raw probes | Implemented incrementally as confirmed T1–T5 read transaction; host protocol tests + firmware compiled, no hardware test |
 | `getStatus(StatusData&)` | STATUS/LSTATUS/FSTATUS | Controller response | Status code mapping model-specific | Text/raw diagnostic | Status word read is partial implementation |
 | `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Confirmed telemetry only | Number/climate/sensors | Planned |
 | `getPower(PowerData&)` | PWR, FDR | Controller response | Confirmed telemetry only | Number/sensors | Planned |
