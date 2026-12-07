@@ -40,6 +40,31 @@ struct FumisFrame {
     frame.bytes[SIZE - 1] = frame.checksum();
     return frame;
   }
+
+  static FumisFrame write(uint16_t address, uint8_t value) {
+    FumisFrame frame;
+    frame.bytes[0] = WRITE;
+    frame.bytes[1] = address & 0xFF;
+    frame.bytes[2] = address >> 8;
+    frame.bytes[3] = value;
+    frame.bytes[SIZE - 1] = frame.checksum();
+    return frame;
+  }
+
+  static FumisFrame set_date_time(uint8_t second, uint8_t minute, uint8_t hour, uint8_t week_day, uint8_t day,
+                                  uint8_t month, uint8_t year_since_2000) {
+    FumisFrame frame;
+    frame.bytes[0] = SET_DATE_TIME;
+    frame.bytes[1] = second;
+    frame.bytes[2] = minute;
+    frame.bytes[3] = hour;
+    frame.bytes[4] = week_day;
+    frame.bytes[5] = day;
+    frame.bytes[6] = month;
+    frame.bytes[7] = year_since_2000;
+    frame.bytes[SIZE - 1] = frame.checksum();
+    return frame;
+  }
 };
 
 /** Sliding fixed-frame parser with bounded storage and no allocation. */

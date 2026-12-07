@@ -14,6 +14,20 @@ int main() {
   assert(request.bytes[1] == 0x1C);
   assert(request.bytes[2] == 0x20);
 
+  const auto write = FumisFrame::write(0x202A, 3);
+  assert(write.valid());
+  assert(write.bytes[0] == FumisFrame::WRITE);
+  assert(write.bytes[1] == 0x2A);
+  assert(write.bytes[2] == 0x20);
+  assert(write.bytes[3] == 3);
+
+  const auto date_time = FumisFrame::set_date_time(56, 34, 12, 1, 7, 12, 26);
+  assert(date_time.valid());
+  assert(date_time.bytes[0] == FumisFrame::SET_DATE_TIME);
+  assert(date_time.bytes[1] == 56);
+  assert(date_time.bytes[4] == 1);
+  assert(date_time.bytes[7] == 26);
+
   FumisFrameParser parser;
   std::vector<FumisFrame> frames;
   const auto capture = [&frames](const FumisFrame &frame) { frames.push_back(frame); };
