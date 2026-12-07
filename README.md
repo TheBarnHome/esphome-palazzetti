@@ -11,7 +11,7 @@ The current implementation is a **read-only transport foundation**. It validates
 | Validation level | Status |
 | --- | --- |
 | Implemented | Non-blocking read-only telemetry and read-only dashboard foundation |
-| Unit tested | Host C++ frame/parser test plus Python fixture tests |
+| Unit tested | Host C++ frame/parser test plus Python fixture and transport-state policy tests; see test scope |
 | Firmware compiled | ESP8266 Arduino, ESP32 Arduino and ESP32 ESP-IDF; see build report |
 | Hardware tested | Not tested |
 
