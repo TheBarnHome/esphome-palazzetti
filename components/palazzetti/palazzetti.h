@@ -61,7 +61,11 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint16_t get_fan_2_value() const { return this->fan_2_value_; }
   uint16_t get_fan_1_rpm() const { return this->fan_1_rpm_; }
   uint32_t get_last_communication_ms() const { return this->last_communication_ms_; }
+  bool is_data_fresh(uint32_t now) const {
+    return this->connected_ && this->has_status_ && now - this->last_communication_ms_ <= CACHE_MAX_AGE_MS;
+  }
   void set_connected_binary_sensor(binary_sensor::BinarySensor *sensor) { this->connected_binary_sensor_ = sensor; }
+  void set_data_fresh_binary_sensor(binary_sensor::BinarySensor *sensor) { this->data_fresh_binary_sensor_ = sensor; }
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
   void set_identity_text_sensor(text_sensor::TextSensor *sensor) { this->identity_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
@@ -83,6 +87,9 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t POWER_ADDRESS = 0x202A;
   static constexpr uint16_t FANS_ADDRESS = 0x2024;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
+  // Two default 15-second polling intervals; cache values remain observable but
+  // must not be used as fresh state after this conservative bound.
+  static constexpr uint32_t CACHE_MAX_AGE_MS = 30000;
   static constexpr uint32_t RETRY_BACKOFF_MS = 500;
   static constexpr uint32_t POLL_GUARD_MS = 2;
   static constexpr uint32_t POLL_GUARD_TIMEOUT_ID = 0;
@@ -91,6 +98,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void start_read_(uint32_t now);
   void fail_transaction_(const char *reason, uint32_t now);
   void publish_connection_(bool connected);
+  void publish_cache_freshness_(uint32_t now);
   void publish_status_(uint16_t status);
   void publish_identity_(const protocol::FumisFrame &frame);
   void publish_temperatures_(uint16_t temperature_5_raw);
@@ -128,8 +136,10 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool has_temperatures_{false};
   bool has_power_{false};
   bool has_fans_{false};
+  bool last_published_data_fresh_{false};
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};
+  binary_sensor::BinarySensor *data_fresh_binary_sensor_{nullptr};
   text_sensor::TextSensor *status_text_sensor_{nullptr};
   text_sensor::TextSensor *identity_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};

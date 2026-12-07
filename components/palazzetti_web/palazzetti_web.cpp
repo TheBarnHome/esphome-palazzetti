@@ -3,6 +3,8 @@
 #if defined(USE_NETWORK) && !defined(USE_ZEPHYR) && !defined(USE_HOST)
 #include <cstdio>
 
+#include "esphome/core/application.h"
+
 namespace esphome::palazzetti_web {
 
 static constexpr char ROOT_PATH[] = "/palazzetti";
@@ -55,8 +57,8 @@ void PalazzettiWeb::send_page_(AsyncWebServerRequest *request) {
                          "<p><small>Read-only pre-alpha dashboard. It sends no stove command.</small></p>"
                          "<script>const q=id=>document.getElementById(id);function value(v){return v===null?'—':v}"
                          "async function refresh(){try{let s=await fetch('/palazzetti/state',{cache:'no-store'});let d=await s.json();"
-                         "q('communication').textContent=d.connected?'Communication confirmed':'Communication unavailable';"
-                         "q('communication').className=d.connected?'':'bad';q('status').textContent=value(d.status);"
+                         "q('communication').textContent=d.fresh?'Communication confirmed':(d.connected?'Cached data is stale':'Communication unavailable');"
+                         "q('communication').className=d.fresh?'':'bad';q('status').textContent=value(d.status);"
                          "q('power').textContent=value(d.power);q('fan').textContent=d.fan1rpm===null?'—':d.fan1rpm+' rpm';"
                          "q('temperatures').innerHTML=(d.temperatures||[]).map((v,i)=>'<span>T'+(i+1)+'</span><b>'+value(v)+(v===null?'':' °C')+'</b>').join('');"
                          "}catch(e){q('communication').textContent='Dashboard data unavailable';q('communication').className='bad'}}"
@@ -68,6 +70,9 @@ void PalazzettiWeb::send_state_(AsyncWebServerRequest *request) {
   auto *stream = request->beginResponseStream("application/json; charset=utf-8");
   stream->print(ESPHOME_F("{\"connected\":"));
   stream->print(this->stove_->is_connected() ? ESPHOME_F("true") : ESPHOME_F("false"));
+  stream->print(ESPHOME_F(",\"fresh\":"));
+  stream->print(this->stove_->is_data_fresh(App.get_loop_component_start_time()) ? ESPHOME_F("true")
+                                                                               : ESPHOME_F("false"));
   stream->print(ESPHOME_F(",\"lastCommunicationMs\":"));
   stream->print(this->stove_->get_last_communication_ms());
   stream->print(ESPHOME_F(",\"status\":"));

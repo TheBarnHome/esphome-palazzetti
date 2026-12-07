@@ -39,6 +39,8 @@ void PalazzettiComponent::loop() {
 
   if (this->link_state_ == LinkState::LINK_BACKOFF && now >= this->next_request_at_)
     this->link_state_ = LinkState::LINK_IDLE;
+
+  this->publish_cache_freshness_(now);
 }
 
 void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint32_t now) {
@@ -265,6 +267,16 @@ void PalazzettiComponent::publish_connection_(bool connected) {
   this->connected_ = connected;
   if (this->connected_binary_sensor_ != nullptr)
     this->connected_binary_sensor_->publish_state(connected);
+}
+
+void PalazzettiComponent::publish_cache_freshness_(uint32_t now) {
+  if (this->data_fresh_binary_sensor_ == nullptr)
+    return;
+  const bool fresh = this->is_data_fresh(now);
+  if (fresh == this->last_published_data_fresh_ && this->data_fresh_binary_sensor_->has_state())
+    return;
+  this->last_published_data_fresh_ = fresh;
+  this->data_fresh_binary_sensor_->publish_state(fresh);
 }
 
 void PalazzettiComponent::publish_status_(uint16_t status) {

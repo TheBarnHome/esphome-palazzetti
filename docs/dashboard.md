@@ -2,7 +2,7 @@
 
 ## Current pre-alpha scope
 
-`palazzetti_web` provides a small **read-only** local page at `/palazzetti` and state JSON at `/palazzetti/state`. It displays only cached, controller-confirmed status, power, Fan 1 RPM and T1–T5 values. It sends no command and cannot access the UART or protocol layer.
+`palazzetti_web` provides a small **read-only** local page at `/palazzetti` and state JSON at `/palazzetti/state`. It displays only cached, controller-confirmed status, power, Fan 1 RPM and T1–T5 values. The response includes `fresh`; it becomes false after 30 seconds without a confirmed status response, while retained values are visibly labelled stale. It sends no command and cannot access the UART or protocol layer.
 
 It is intentionally not presented as the requested final dashboard. Chrono, clock, diagnostics, statistics, command confirmations, SSE and write endpoints are not implemented yet.
 

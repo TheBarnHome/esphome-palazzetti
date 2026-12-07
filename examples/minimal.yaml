@@ -36,6 +36,8 @@ binary_sensor:
     palazzetti_id: stove
     connected:
       name: Stove communication
+    data_fresh:
+      name: Stove data fresh
 
 text_sensor:
   - platform: palazzetti

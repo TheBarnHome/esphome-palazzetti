@@ -8,7 +8,7 @@ Current code has no command path. `control_enabled` is retained for the future c
 
 ## Rules for future command support
 
-- Require fresh, confirmed capability and state data; reject rather than clamp invalid input.
+- Require fresh, confirmed capability and state data; reject rather than clamp invalid input. The current read cache declares itself stale after 30 seconds without a confirmed status response; retained values are not fresh state.
 - Serialize requests, bound their queue, expire stale requests and rate-limit transport use.
 - Separate request acknowledgement, register read-back and confirmed effective state.
 - Never retry or replay an uncertain start request. Never start on ESP boot, Wi-Fi/API reconnect, UART reconnect or state restore.
