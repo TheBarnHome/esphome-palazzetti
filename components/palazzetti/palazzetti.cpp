@@ -65,7 +65,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
-      this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY;
+      this->active_transaction_ = this->next_after_status_();
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
@@ -76,6 +76,18 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY:
       this->publish_temperatures_(frame.word_at(1));
+      this->active_transaction_ = this->next_after_temperatures_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_POWER:
+      this->publish_power_(frame);
+      this->active_transaction_ = this->next_after_power_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_FANS:
+      this->publish_fans_(frame);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -99,6 +111,12 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY:
       address = TEMPERATURE_5_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_POWER:
+      address = POWER_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_FANS:
+      address = FANS_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_NONE:
       return;
@@ -145,12 +163,55 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
   }
 }
 
+void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
+  if (this->power_sensor_ != nullptr)
+    this->power_sensor_->publish_state(frame.bytes[1]);
+}
+
+void PalazzettiComponent::publish_fans_(const protocol::FumisFrame &frame) {
+  if (this->fan_1_value_sensor_ != nullptr)
+    this->fan_1_value_sensor_->publish_state(frame.word_at(1));
+  if (this->fan_2_value_sensor_ != nullptr)
+    this->fan_2_value_sensor_->publish_state(frame.word_at(3));
+  if (this->fan_1_rpm_sensor_ != nullptr)
+    this->fan_1_rpm_sensor_->publish_state(frame.word_at(5));
+}
+
 void PalazzettiComponent::commit_success_() {
   this->consecutive_failures_ = 0;
   this->status_clear_warning();
   this->publish_connection_(true);
   if (this->communication_error_sensor_ != nullptr)
     this->communication_error_sensor_->publish_state(0);
+}
+
+TransactionKind PalazzettiComponent::next_after_status_() const {
+  if (this->has_temperature_subscribers_())
+    return TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY;
+  return this->next_after_temperatures_();
+}
+
+TransactionKind PalazzettiComponent::next_after_temperatures_() const {
+  if (this->power_sensor_ != nullptr)
+    return TransactionKind::TRANSACTION_READ_POWER;
+  return this->next_after_power_();
+}
+
+TransactionKind PalazzettiComponent::next_after_power_() const {
+  return this->has_fan_subscribers_() ? TransactionKind::TRANSACTION_READ_FANS : TransactionKind::TRANSACTION_NONE;
+}
+
+bool PalazzettiComponent::has_temperature_subscribers_() const {
+  for (const auto *sensor : this->temperature_sensors_) {
+    if (sensor != nullptr)
+      return true;
+  }
+  return false;
+}
+
+bool PalazzettiComponent::has_fan_subscribers_() const {
+  return this->fan_1_value_sensor_ != nullptr || this->fan_2_value_sensor_ != nullptr ||
+         this->fan_1_rpm_sensor_ != nullptr;
 }
 
 void PalazzettiComponent::publish_connection_(bool connected) {

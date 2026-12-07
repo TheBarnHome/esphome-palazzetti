@@ -13,6 +13,10 @@ from . import DOMAIN, PalazzettiComponent
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"
 CONF_COMMUNICATION_ERRORS = "communication_errors"
+CONF_POWER = "power"
+CONF_FAN_1_VALUE = "fan_1_value"
+CONF_FAN_2_VALUE = "fan_2_value"
+CONF_FAN_1_RPM = "fan_1_rpm"
 TEMPERATURE_KEYS = tuple(f"temperature_{index}" for index in range(1, 6))
 
 CONFIG_SCHEMA = cv.Schema(
@@ -20,6 +24,16 @@ CONFIG_SCHEMA = cv.Schema(
         cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
         cv.Optional(CONF_COMMUNICATION_ERRORS): sensor.sensor_schema(
             accuracy_decimals=0, entity_category="diagnostic", icon="mdi:alert-circle-outline"
+        ),
+        cv.Optional(CONF_POWER): sensor.sensor_schema(accuracy_decimals=0),
+        cv.Optional(CONF_FAN_1_VALUE): sensor.sensor_schema(
+            accuracy_decimals=0, entity_category="diagnostic", icon="mdi:fan"
+        ),
+        cv.Optional(CONF_FAN_2_VALUE): sensor.sensor_schema(
+            accuracy_decimals=0, entity_category="diagnostic", icon="mdi:fan"
+        ),
+        cv.Optional(CONF_FAN_1_RPM): sensor.sensor_schema(
+            unit_of_measurement="rpm", accuracy_decimals=0, entity_category="diagnostic", icon="mdi:fan"
         ),
         **{
             cv.Optional(key): sensor.sensor_schema(kind=sensor.TEMPERATURE, entity_category="diagnostic")
@@ -34,6 +48,18 @@ async def to_code(config: ConfigType) -> None:
     if errors := config.get(CONF_COMMUNICATION_ERRORS):
         entity = await sensor.new_sensor(errors)
         cg.add(parent.set_communication_error_sensor(entity))
+    if power := config.get(CONF_POWER):
+        entity = await sensor.new_sensor(power)
+        cg.add(parent.set_power_sensor(entity))
+    if fan_1_value := config.get(CONF_FAN_1_VALUE):
+        entity = await sensor.new_sensor(fan_1_value)
+        cg.add(parent.set_fan_1_value_sensor(entity))
+    if fan_2_value := config.get(CONF_FAN_2_VALUE):
+        entity = await sensor.new_sensor(fan_2_value)
+        cg.add(parent.set_fan_2_value_sensor(entity))
+    if fan_1_rpm := config.get(CONF_FAN_1_RPM):
+        entity = await sensor.new_sensor(fan_1_rpm)
+        cg.add(parent.set_fan_1_rpm_sensor(entity))
     for index, key in enumerate(TEMPERATURE_KEYS):
         if temperature := config.get(key):
             entity = await sensor.new_sensor(temperature)

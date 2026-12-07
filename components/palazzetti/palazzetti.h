@@ -17,6 +17,8 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_STATUS,
   TRANSACTION_READ_TEMPERATURES_PRIMARY,
   TRANSACTION_READ_TEMPERATURES_SECONDARY,
+  TRANSACTION_READ_POWER,
+  TRANSACTION_READ_FANS,
 };
 
 enum class LinkState : uint8_t {
@@ -52,11 +54,17 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
     if (index < this->temperature_sensors_.size())
       this->temperature_sensors_[index] = sensor;
   }
+  void set_power_sensor(sensor::Sensor *sensor) { this->power_sensor_ = sensor; }
+  void set_fan_1_value_sensor(sensor::Sensor *sensor) { this->fan_1_value_sensor_ = sensor; }
+  void set_fan_2_value_sensor(sensor::Sensor *sensor) { this->fan_2_value_sensor_ = sensor; }
+  void set_fan_1_rpm_sensor(sensor::Sensor *sensor) { this->fan_1_rpm_sensor_ = sensor; }
 
  protected:
   static constexpr uint16_t STATUS_ADDRESS = 0x201C;
   static constexpr uint16_t TEMPERATURES_ADDRESS = 0x200A;
   static constexpr uint16_t TEMPERATURE_5_ADDRESS = 0x2012;
+  static constexpr uint16_t POWER_ADDRESS = 0x202A;
+  static constexpr uint16_t FANS_ADDRESS = 0x2024;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
   static constexpr uint32_t RETRY_BACKOFF_MS = 500;
   static constexpr uint32_t POLL_GUARD_MS = 2;
@@ -68,7 +76,14 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void publish_connection_(bool connected);
   void publish_status_(uint16_t status);
   void publish_temperatures_(uint16_t temperature_5_raw);
+  void publish_power_(const protocol::FumisFrame &frame);
+  void publish_fans_(const protocol::FumisFrame &frame);
   void commit_success_();
+  TransactionKind next_after_status_() const;
+  TransactionKind next_after_temperatures_() const;
+  TransactionKind next_after_power_() const;
+  bool has_temperature_subscribers_() const;
+  bool has_fan_subscribers_() const;
 
   protocol::FumisFrameParser frame_parser_;
   protocol::FumisFrame request_frame_{};
@@ -87,6 +102,10 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   text_sensor::TextSensor *status_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};
+  sensor::Sensor *power_sensor_{nullptr};
+  sensor::Sensor *fan_1_value_sensor_{nullptr};
+  sensor::Sensor *fan_2_value_sensor_{nullptr};
+  sensor::Sensor *fan_1_rpm_sensor_{nullptr};
 };
 
 }  // namespace esphome::palazzetti

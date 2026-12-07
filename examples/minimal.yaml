@@ -48,6 +48,14 @@ sensor:
     palazzetti_id: stove
     communication_errors:
       name: Stove communication errors
+    power:
+      name: Stove configured power
+    fan_1_value:
+      name: Stove fan 1 raw value
+    fan_2_value:
+      name: Stove fan 2 raw value
+    fan_1_rpm:
+      name: Stove fan 1 speed
     temperature_1:
       name: Stove temperature 1
     temperature_2:
