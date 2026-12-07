@@ -5,21 +5,42 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   firmware:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        configuration:
-          - examples/minimal.yaml
-          - examples/esp32-idf-minimal.yaml
-          - examples/wpalacontrol-esp8266.yaml
-          - examples/standalone-dashboard.yaml
+        include:
+          - name: esp32-arduino
+            configuration: examples/minimal.yaml
+          - name: esp32-idf
+            configuration: examples/esp32-idf-minimal.yaml
+          - name: esp8266-arduino
+            configuration: examples/wpalacontrol-esp8266.yaml
+          - name: dashboard-esp32-idf
+            configuration: examples/standalone-dashboard.yaml
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
       - run: python -m pip install --upgrade pip esphome
-      - run: esphome compile ${{ matrix.configuration }}
+      - name: Compile ${{ matrix.name }}
+        shell: bash
+        run: |
+          set -o pipefail
+          esphome compile ${{ matrix.configuration }} 2>&1 | tee compile-${{ matrix.name }}.log
+          grep -E 'Total image size:|RAM:|Flash:|Memory|Successfully compiled' compile-${{ matrix.name }}.log || true
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}-build-evidence
+          if-no-files-found: warn
+          path: |
+            compile-${{ matrix.name }}.log
+            examples/.esphome/build/**/firmware.*

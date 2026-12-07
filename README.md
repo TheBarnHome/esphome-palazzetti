@@ -15,7 +15,7 @@ The current implementation is a **read-only transport foundation**. It validates
 | Firmware compiled | ESP8266 Arduino, ESP32 Arduino and ESP32 ESP-IDF; see build report |
 | Hardware tested | Not tested |
 
-See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), and the audited [feature matrix](docs/feature-matrix.md).
+See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), [test scope](docs/testing.md), CI, and the audited [feature matrix](docs/feature-matrix.md).
 
 ## Installation for development only
 
