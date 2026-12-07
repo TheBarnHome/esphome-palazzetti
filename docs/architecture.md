@@ -23,4 +23,4 @@ The implementation deliberately works one UART byte/frame per ESPHome loop pass 
 - A command is executed once or reported uncertain; it is not replayed.
 - A transport acknowledgement is not represented as effective stove-state confirmation.
 - Parameter/hidden-parameter/raw-memory writes have no normal API, dashboard API or generic remote endpoint.
-- The dashboard, when implemented, is optional and cannot bypass server validation.
+- The optional read-only dashboard is implemented at `/palazzetti`; it consumes cache getters only and is registered through WebServerBase authentication/origin middleware. Any future write route must use the command arbiter and cannot bypass server validation.

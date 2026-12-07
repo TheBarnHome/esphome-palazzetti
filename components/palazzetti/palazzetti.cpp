@@ -157,6 +157,8 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
   const float t4 = static_cast<int16_t>(word_at(2));
   const float t5 = static_cast<int16_t>(temperature_5_raw) / 10.0f;
   const std::array<float, 5> values{{t1, t2, t3, t4, t5}};
+  this->temperatures_ = values;
+  this->has_temperatures_ = true;
   for (uint8_t index = 0; index < this->temperature_sensors_.size(); index++) {
     if (this->temperature_sensors_[index] != nullptr)
       this->temperature_sensors_[index]->publish_state(values[index]);
@@ -164,20 +166,27 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
 }
 
 void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
+  this->power_ = frame.bytes[1];
+  this->has_power_ = true;
   if (this->power_sensor_ != nullptr)
-    this->power_sensor_->publish_state(frame.bytes[1]);
+    this->power_sensor_->publish_state(this->power_);
 }
 
 void PalazzettiComponent::publish_fans_(const protocol::FumisFrame &frame) {
+  this->fan_1_value_ = frame.word_at(1);
+  this->fan_2_value_ = frame.word_at(3);
+  this->fan_1_rpm_ = frame.word_at(5);
+  this->has_fans_ = true;
   if (this->fan_1_value_sensor_ != nullptr)
-    this->fan_1_value_sensor_->publish_state(frame.word_at(1));
+    this->fan_1_value_sensor_->publish_state(this->fan_1_value_);
   if (this->fan_2_value_sensor_ != nullptr)
-    this->fan_2_value_sensor_->publish_state(frame.word_at(3));
+    this->fan_2_value_sensor_->publish_state(this->fan_2_value_);
   if (this->fan_1_rpm_sensor_ != nullptr)
-    this->fan_1_rpm_sensor_->publish_state(frame.word_at(5));
+    this->fan_1_rpm_sensor_->publish_state(this->fan_1_rpm_);
 }
 
 void PalazzettiComponent::commit_success_() {
+  this->last_communication_ms_ = App.get_loop_component_start_time();
   this->consecutive_failures_ = 0;
   this->status_clear_warning();
   this->publish_connection_(true);
@@ -221,6 +230,7 @@ void PalazzettiComponent::publish_connection_(bool connected) {
 }
 
 void PalazzettiComponent::publish_status_(uint16_t status) {
+  this->has_status_ = true;
   if (this->status_text_sensor_ != nullptr) {
     char value[8];
     snprintf(value, sizeof(value), "0x%04X", status);

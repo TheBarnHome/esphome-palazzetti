@@ -47,6 +47,18 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void dump_config() override;
 
   void set_control_enabled(bool control_enabled) { this->control_enabled_ = control_enabled; }
+  bool is_connected() const { return this->connected_; }
+  bool has_status() const { return this->has_status_; }
+  uint16_t get_status() const { return this->last_status_; }
+  bool has_temperatures() const { return this->has_temperatures_; }
+  const std::array<float, 5> &get_temperatures() const { return this->temperatures_; }
+  bool has_power() const { return this->has_power_; }
+  uint8_t get_power() const { return this->power_; }
+  bool has_fans() const { return this->has_fans_; }
+  uint16_t get_fan_1_value() const { return this->fan_1_value_; }
+  uint16_t get_fan_2_value() const { return this->fan_2_value_; }
+  uint16_t get_fan_1_rpm() const { return this->fan_1_rpm_; }
+  uint32_t get_last_communication_ms() const { return this->last_communication_ms_; }
   void set_connected_binary_sensor(binary_sensor::BinarySensor *sensor) { this->connected_binary_sensor_ = sensor; }
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
@@ -88,15 +100,25 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   protocol::FumisFrameParser frame_parser_;
   protocol::FumisFrame request_frame_{};
   std::array<uint8_t, 8> pending_temperatures_{};
+  std::array<float, 5> temperatures_{};
   uint32_t response_deadline_{0};
   uint32_t next_request_at_{0};
+  uint32_t last_communication_ms_{0};
   uint16_t last_status_{0};
+  uint16_t fan_1_value_{0};
+  uint16_t fan_2_value_{0};
+  uint16_t fan_1_rpm_{0};
+  uint8_t power_{0};
   uint8_t consecutive_failures_{0};
   TransactionKind active_transaction_{TransactionKind::TRANSACTION_NONE};
   LinkState link_state_{LinkState::LINK_IDLE};
   LoopbackMode loopback_mode_{LoopbackMode::LOOPBACK_UNKNOWN};
   bool control_enabled_{false};
   bool connected_{false};
+  bool has_status_{false};
+  bool has_temperatures_{false};
+  bool has_power_{false};
+  bool has_fans_{false};
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};
   text_sensor::TextSensor *status_text_sensor_{nullptr};

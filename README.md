@@ -6,13 +6,13 @@ An open-source ESPHome external component for Fumis-controller stoves (including
 
 ## Current state
 
-The first checked-in implementation is a **read-only transport foundation**. It validates a 38400 8N1 UART, parses checksum-protected Fumis frames without busy-waiting, sends one status read only after a stove poll, has bounded response/backoff timers, and exposes connection/status diagnostics. It has **no production control action**, no automatic start/replay, and no dashboard yet.
+The current implementation is a **read-only transport foundation**. It validates a 38400 8N1 UART, parses checksum-protected Fumis frames without busy-waiting, sends read transactions only after a stove poll, has bounded response/backoff timers, and exposes confirmed diagnostic telemetry. It has **no production control action** and no automatic start/replay. An optional, authenticated-when-configured **read-only** embedded dashboard is available at `/palazzetti`; it has no command endpoint.
 
 | Validation level | Status |
 | --- | --- |
-| Implemented | Non-blocking status read transport and diagnostic entities |
-| Unit tested | Pending simulator tests |
-| Firmware compiled | Pending CI/local compile |
+| Implemented | Non-blocking read-only telemetry and read-only dashboard foundation |
+| Unit tested | Host C++ frame/parser test plus Python fixture tests |
+| Firmware compiled | ESP8266 Arduino, ESP32 Arduino and ESP32 ESP-IDF; see build report |
 | Hardware tested | Not tested |
 
 See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), and the audited [feature matrix](docs/feature-matrix.md).
