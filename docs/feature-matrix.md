@@ -24,7 +24,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getDateTime(DateTimeData&)` | stove datetime/week day | Controller response | Validate received calendar before publishing | Text/sensor | Planned |
 | `getChronoData(ChronoData&)` | 6 programs, 7×3 assignments, Chrono flag | Chrono capability | Treat schedule write as transaction; reread after any failure | Schedule dashboard/API | Planned |
 | `getStaticData(StaticData&)` | model/config/capabilities/limits | Initialization | Confirm actual capability only | Diagnostics/capability resolver | Planned |
-| `getModelVersion(ModelVersionData&)` | MOD/VER/CORE/FW date | Controller response | Read-only diagnostic | Text sensors | Planned |
+| `getModelVersion(ModelVersionData&)` | MOD/VER/CORE/FW date | Controller response | Read-only diagnostic | Text sensors | Partial: `identity` reads raw MOD/VER/CORE over two poll-gated frames; FW date remains unimplemented and no hardware evidence exists |
 | `getSN(char (*)[28])` | serial number | Controller response | Upstream checksum logic is suspect; independently validate | Diagnostic text | Planned |
 | `getPelletQtUsed(uint16_t *)` | pellet counter | Controller response | Unit/meaning not established | Raw diagnostic only | Planned |
 | `getParameter(uint8_t,uint8_t *)` | one public parameter | `0..0x69` | Read-only maintenance; model meaning required | Compile-gated diagnostic | Deferred |

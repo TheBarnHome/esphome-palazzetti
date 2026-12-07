@@ -42,6 +42,8 @@ text_sensor:
     palazzetti_id: stove
     status:
       name: Stove raw status
+    identity:
+      name: Stove model identity
 
 sensor:
   - platform: palazzetti

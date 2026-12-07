@@ -15,6 +15,8 @@ namespace esphome::palazzetti {
 enum class TransactionKind : uint8_t {
   TRANSACTION_NONE,
   TRANSACTION_READ_STATUS,
+  TRANSACTION_READ_IDENTITY_PRIMARY,
+  TRANSACTION_READ_IDENTITY_SECONDARY,
   TRANSACTION_READ_TEMPERATURES_PRIMARY,
   TRANSACTION_READ_TEMPERATURES_SECONDARY,
   TRANSACTION_READ_POWER,
@@ -61,6 +63,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint32_t get_last_communication_ms() const { return this->last_communication_ms_; }
   void set_connected_binary_sensor(binary_sensor::BinarySensor *sensor) { this->connected_binary_sensor_ = sensor; }
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
+  void set_identity_text_sensor(text_sensor::TextSensor *sensor) { this->identity_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
   void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
     if (index < this->temperature_sensors_.size())
@@ -73,6 +76,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
 
  protected:
   static constexpr uint16_t STATUS_ADDRESS = 0x201C;
+  static constexpr uint16_t IDENTITY_PRIMARY_ADDRESS = 0x1E00;
+  static constexpr uint16_t IDENTITY_SECONDARY_ADDRESS = 0x1E08;
   static constexpr uint16_t TEMPERATURES_ADDRESS = 0x200A;
   static constexpr uint16_t TEMPERATURE_5_ADDRESS = 0x2012;
   static constexpr uint16_t POWER_ADDRESS = 0x202A;
@@ -87,18 +92,22 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void fail_transaction_(const char *reason, uint32_t now);
   void publish_connection_(bool connected);
   void publish_status_(uint16_t status);
+  void publish_identity_(const protocol::FumisFrame &frame);
   void publish_temperatures_(uint16_t temperature_5_raw);
   void publish_power_(const protocol::FumisFrame &frame);
   void publish_fans_(const protocol::FumisFrame &frame);
   void commit_success_();
   TransactionKind next_after_status_() const;
+  TransactionKind next_after_identity_() const;
   TransactionKind next_after_temperatures_() const;
   TransactionKind next_after_power_() const;
+  bool has_identity_subscribers_() const;
   bool has_temperature_subscribers_() const;
   bool has_fan_subscribers_() const;
 
   protocol::FumisFrameParser frame_parser_;
   protocol::FumisFrame request_frame_{};
+  std::array<uint8_t, 8> pending_identity_{};
   std::array<uint8_t, 8> pending_temperatures_{};
   std::array<float, 5> temperatures_{};
   uint32_t response_deadline_{0};
@@ -122,6 +131,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};
   text_sensor::TextSensor *status_text_sensor_{nullptr};
+  text_sensor::TextSensor *identity_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};
   sensor::Sensor *power_sensor_{nullptr};

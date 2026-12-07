@@ -69,6 +69,17 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
+    case TransactionKind::TRANSACTION_READ_IDENTITY_PRIMARY:
+      std::memcpy(this->pending_identity_.data(), frame.bytes.data() + 1, this->pending_identity_.size());
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_IDENTITY_SECONDARY;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    case TransactionKind::TRANSACTION_READ_IDENTITY_SECONDARY:
+      this->publish_identity_(frame);
+      this->active_transaction_ = this->next_after_identity_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
       std::memcpy(this->pending_temperatures_.data(), frame.bytes.data() + 1, this->pending_temperatures_.size());
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY;
@@ -105,6 +116,12 @@ void PalazzettiComponent::start_read_(uint32_t now) {
   switch (this->active_transaction_) {
     case TransactionKind::TRANSACTION_READ_STATUS:
       address = STATUS_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_IDENTITY_PRIMARY:
+      address = IDENTITY_PRIMARY_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_IDENTITY_SECONDARY:
+      address = IDENTITY_SECONDARY_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
       address = TEMPERATURES_ADDRESS;
@@ -165,6 +182,19 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
   }
 }
 
+void PalazzettiComponent::publish_identity_(const protocol::FumisFrame &frame) {
+  if (this->identity_text_sensor_ == nullptr)
+    return;
+  const uint16_t version = static_cast<uint16_t>(this->pending_identity_[4]) |
+                           (static_cast<uint16_t>(this->pending_identity_[5]) << 8);
+  const uint16_t model = static_cast<uint16_t>(this->pending_identity_[6]) |
+                         (static_cast<uint16_t>(this->pending_identity_[7]) << 8);
+  const uint16_t core = frame.word_at(1);
+  char value[44];
+  snprintf(value, sizeof(value), "MOD=%u VER=%u CORE=%u", model, version, core);
+  this->identity_text_sensor_->publish_state(value);
+}
+
 void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
   this->power_ = frame.bytes[1];
   this->has_power_ = true;
@@ -195,6 +225,12 @@ void PalazzettiComponent::commit_success_() {
 }
 
 TransactionKind PalazzettiComponent::next_after_status_() const {
+  if (this->has_identity_subscribers_())
+    return TransactionKind::TRANSACTION_READ_IDENTITY_PRIMARY;
+  return this->next_after_identity_();
+}
+
+TransactionKind PalazzettiComponent::next_after_identity_() const {
   if (this->has_temperature_subscribers_())
     return TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY;
   return this->next_after_temperatures_();
@@ -209,6 +245,8 @@ TransactionKind PalazzettiComponent::next_after_temperatures_() const {
 TransactionKind PalazzettiComponent::next_after_power_() const {
   return this->has_fan_subscribers_() ? TransactionKind::TRANSACTION_READ_FANS : TransactionKind::TRANSACTION_NONE;
 }
+
+bool PalazzettiComponent::has_identity_subscribers_() const { return this->identity_text_sensor_ != nullptr; }
 
 bool PalazzettiComponent::has_temperature_subscribers_() const {
   for (const auto *sensor : this->temperature_sensors_) {

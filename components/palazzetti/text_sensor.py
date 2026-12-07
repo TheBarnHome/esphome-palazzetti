@@ -13,11 +13,13 @@ from . import DOMAIN, PalazzettiComponent
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"
 CONF_STATUS = "status"
+CONF_IDENTITY = "identity"
 
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
         cv.Optional(CONF_STATUS): text_sensor.text_sensor_schema(entity_category="diagnostic"),
+        cv.Optional(CONF_IDENTITY): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     }
 )
 
@@ -27,3 +29,6 @@ async def to_code(config: ConfigType) -> None:
     if status := config.get(CONF_STATUS):
         entity = await text_sensor.new_text_sensor(status)
         cg.add(parent.set_status_text_sensor(entity))
+    if identity := config.get(CONF_IDENTITY):
+        entity = await text_sensor.new_text_sensor(identity)
+        cg.add(parent.set_identity_text_sensor(entity))
