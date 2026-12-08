@@ -248,6 +248,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_ROOM_FAN_CANDIDATE:
       if (this->room_fan_candidate_raw_sensor_ != nullptr)
         this->room_fan_candidate_raw_sensor_->publish_state(frame.bytes[1]);
+      if (this->room_fan_control_number_ != nullptr)
+        this->room_fan_control_number_->publish_state(frame.bytes[1]);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
