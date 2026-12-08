@@ -30,8 +30,8 @@ bool PalazzettiWeb::canHandle(AsyncWebServerRequest *request) const {
 
 void PalazzettiWeb::setup() {
   this->base_->init();
-  // Do not use add_handler_without_auth(): this route must retain the shared
-  // web-server origin and authentication middleware.
+  // Keep the shared origin guard. Authentication is enforced by WebServerBase
+  // only when web_server.auth is configured.
   this->base_->add_handler(this);
 }
 

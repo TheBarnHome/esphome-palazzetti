@@ -25,4 +25,4 @@ The implementation deliberately works one UART byte/frame per ESPHome loop pass 
 - A command is executed once or reported uncertain; it is not replayed.
 - A transport acknowledgement is not represented as effective stove-state confirmation.
 - Parameter/hidden-parameter/raw-memory writes have no normal API, dashboard API or generic remote endpoint.
-- The optional dashboard at `/palazzetti` reads cache getters and registers through WebServerBase authentication/origin middleware. Its POST route is a fixed allowlist that defers validated requests to the command arbiter; it has no raw, parameter or generic write surface.
+- The optional dashboard at `/palazzetti` reads cache getters and registers through WebServerBase origin middleware; configured web-server credentials are also enforced. Its POST route is a fixed allowlist that defers validated requests to the command arbiter; it has no raw, parameter or generic write surface. Without `web_server.auth`, every web-server route is unauthenticated on the reachable network.

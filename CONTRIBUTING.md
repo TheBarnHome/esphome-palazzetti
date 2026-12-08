@@ -16,4 +16,4 @@ Hardware work requires prior explicit authorization. Follow [the controlled prot
 
 ## Security and appliance safety
 
-Never expose generic memory access, parameter writes, hidden parameter writes or unauthenticated control routes. A stove controller remains the safety authority; this project must not bypass it.
+Never expose generic memory access, parameter writes, hidden parameter writes or generic unauthenticated controls. The dashboard's HTTP auth is optional for deployments on an isolated local network; document that choice and keep its fixed allowlist, same-origin guard and appliance-side safety checks. A stove controller remains the safety authority; this project must not bypass it.

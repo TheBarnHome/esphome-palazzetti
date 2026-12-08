@@ -6,7 +6,7 @@ The page polls state every five seconds, disables controls when the telemetry is
 
 ## Command boundary
 
-The only write route is `POST /palazzetti/control`, registered through `WebServerBase::add_handler()` so configured ESPHome authentication and origin checks apply. The handler accepts only these action/value pairs:
+The only write route is `POST /palazzetti/control`, registered through `WebServerBase::add_handler()`. Its same-origin browser guard always applies; ESPHome authentication is enforced only if `web_server.auth` is configured. With auth omitted, dashboard reads and controls are unauthenticated. The handler accepts only these action/value pairs:
 
 - `power`: integer 1–5 → `request_power()`
 - `setpoint`: integer 30–80 °C → `request_setpoint()`
@@ -19,15 +19,12 @@ Unknown actions, malformed/out-of-range values and requests faster than one per 
 
 ```yaml
 web_server:
-  auth:
-    username: !secret stove_web_username
-    password: !secret stove_web_password
-    type: digest
-  local: true
+  port: 80
+  local: true  # embeds the ESPHome web assets; this is not a network-access restriction
 
 palazzetti_web:
   palazzetti_id: stove
   language: fr
 ```
 
-The web-server authentication is mandatory for control. `web_server` owns the listening port and credentials. The frontend is a read-back display, not a safety system. The UI/command route is compiled and verified on ESP32 and ESP8266; hardware testing of the browser-originated controls is tracked separately from tests of the underlying native commands.
+Authentication is optional. If `web_server.auth` is omitted, every ESPHome web-server endpoint on that listener—including the built-in page and dashboard controls—is reachable without credentials by any client that can reach the device. `local: true` embeds frontend assets; it does not bind the server to a local interface or isolate the network. Use only on a trusted, firewalled LAN/VLAN and do not forward the port to the Internet. The origin guard reduces browser-based cross-site requests but does not stop another LAN client or a direct HTTP client. Adding `web_server.auth` restores the shared web-server authentication middleware. The frontend is a read-back display, not a safety system. The ESP8266/ESP32 firmware builds and live Hydro 16 state are verified; one same-value setpoint request through the dashboard route returned `confirmed`, with power remaining at 4.

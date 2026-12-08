@@ -1,12 +1,10 @@
-"""Authenticated local control dashboard for the Palazzetti hub."""
+"""Local control dashboard for the Palazzetti hub."""
 
 from __future__ import annotations
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome import final_validate as fv
 from esphome.components import web_server_base
-from esphome.components.web_server import CONF_AUTH, CONF_WEB_SERVER
 from esphome.components.web_server_base import CONF_WEB_SERVER_BASE_ID
 from esphome.const import CONF_ID
 from esphome.types import ConfigType
@@ -31,17 +29,6 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_LANGUAGE, default="fr"): cv.one_of("fr", lower=True),
     }
 ).extend(cv.COMPONENT_SCHEMA)
-
-
-def _require_authenticated_web_server(config: ConfigType) -> ConfigType:
-    """Reject configurations that would expose dashboard controls without web authentication."""
-    web_server_config = fv.full_config.get().get(CONF_WEB_SERVER, {})
-    if not web_server_config.get(CONF_AUTH):
-        raise cv.Invalid("palazzetti_web requires web_server.auth for all dashboard routes")
-    return config
-
-
-FINAL_VALIDATE_SCHEMA = _require_authenticated_web_server
 
 
 async def to_code(config: ConfigType) -> None:

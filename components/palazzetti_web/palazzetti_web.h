@@ -10,11 +10,11 @@
 namespace esphome::palazzetti_web {
 
 /**
- * Authenticated local dashboard.
+ * Local dashboard with a fixed, guarded command allowlist.
  *
- * Every route is registered through WebServerBase::add_handler(), so configured
- * ESPHome authentication and origin policy apply. Its fixed command allowlist
- * only delegates to guarded parent requests; it never accesses UART itself.
+ * Every route uses WebServerBase::add_handler(): origin policy always applies,
+ * and configured ESPHome authentication applies when enabled. The dashboard
+ * delegates to guarded parent requests and never accesses UART itself.
  */
 class PalazzettiWeb final : public AsyncWebHandler, public Component {
  public:

@@ -11,5 +11,6 @@ def test_release_gates_keep_hardware_and_provenance_gated() -> None:
     assert "**Partially resolved**" in gates
     assert "clean-room review" in gates
     assert "**Pending**" in gates
-    assert "**Not exposed**" in gates
+    assert "**Implemented; bounded Hydro 16 tests**" in gates
+    assert "**Deployed; HTTP auth optional**" in gates
     assert "not release-ready" in gates

@@ -1,16 +1,23 @@
-"""Static security regressions for the read-only dashboard foundation."""
+"""Static safety regressions for the local dashboard control surface."""
 
 from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
 SOURCE = (ROOT / "components" / "palazzetti_web" / "palazzetti_web.cpp").read_text()
+CONFIG = (ROOT / "components" / "palazzetti_web" / "__init__.py").read_text()
 
 
 def test_dashboard_uses_web_server_guard_middleware() -> None:
-    """Routes must remain behind ESPHome auth/origin middleware."""
+    """Routes keep the shared origin guard; auth applies when configured."""
     assert "base_->add_handler(this)" in SOURCE
     assert "base_->add_handler_without_auth(" not in SOURCE
+
+
+def test_dashboard_authentication_is_optional_but_origin_guard_remains() -> None:
+    assert "FINAL_VALIDATE_SCHEMA" not in CONFIG
+    assert "web_server.auth" not in CONFIG
+    assert "base_->add_handler(this)" in SOURCE
 
 
 def test_dashboard_emits_status_as_valid_json_string() -> None:
@@ -18,7 +25,7 @@ def test_dashboard_emits_status_as_valid_json_string() -> None:
     assert 'stream->print(ESPHOME_F("null"));' in SOURCE
 
 
-def test_dashboard_writes_only_through_authenticated_control_allowlist() -> None:
+def test_dashboard_writes_only_through_bounded_control_allowlist() -> None:
     """Dashboard commands are POST-only, bounded, and routed through safe component requests."""
     assert "base_->add_handler(this)" in SOURCE
     assert "base_->add_handler_without_auth(" not in SOURCE
