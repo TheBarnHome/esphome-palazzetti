@@ -1,6 +1,6 @@
 # Control design and evidence gates
 
-The deployed Hydro 16 uses `control_enabled: true` only behind the exact observed identity/profile gate (`model-specific identity gate`, UI profile 4). Native Power, main setpoint, room-fan command, manual clock sync, and Start/Stop are implemented; each is constrained separately and described in the model-specific validation.
+The deployed Hydro 16 uses `control_enabled: true` only behind the exact observed identity/profile gate (`model-specific identity gate`, UI profile 4). Native Power, main setpoint, manual clock sync, and Start/Stop are implemented for the Hydro 16. The generic room-fan register command is retained for other confirmed models, but the Hydro 16 has no room-fan control and it is not exposed in its YAML/dashboard. Each supported request is constrained separately and described in the model-specific validation.
 
 ## Why upstream write behaviour is not reusable
 

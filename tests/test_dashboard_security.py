@@ -28,6 +28,13 @@ def test_custom_dashboard_owns_root_and_keeps_legacy_alias() -> None:
     assert "setup_priority::WIFI - 0.5f" in (ROOT / "components" / "palazzetti_web" / "palazzetti_web.h").read_text()
 
 
+def test_hydro_dashboard_hides_unavailable_room_fan() -> None:
+    assert "cv.Optional(CONF_SHOW_ROOM_FAN, default=False)" in CONFIG
+    assert "command == 3 && !this->show_room_fan_" in SOURCE
+    assert "q('roomFanControl').hidden=!d.roomFanEnabled" in SOURCE
+    assert "Informations du poêle" not in SOURCE
+
+
 def test_dashboard_emits_status_as_valid_json_string() -> None:
     assert 'stream->print(ESPHOME_F("\\\""));' in SOURCE
     assert 'stream->print(ESPHOME_F("null"));' in SOURCE

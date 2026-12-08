@@ -22,6 +22,7 @@ class PalazzettiWeb final : public AsyncWebHandler, public Component {
       : stove_(stove), base_(base) {}
 
   void set_french(bool french) { this->french_ = french; }
+  void set_show_room_fan(bool show_room_fan) { this->show_room_fan_ = show_room_fan; }
   bool canHandle(AsyncWebServerRequest *request) const override;
   void handleRequest(AsyncWebServerRequest *request) override;
   void setup() override;
@@ -37,6 +38,7 @@ class PalazzettiWeb final : public AsyncWebHandler, public Component {
   palazzetti::PalazzettiComponent *stove_;
   web_server_base::WebServerBase *base_;
   bool french_{false};
+  bool show_room_fan_{false};
   uint32_t last_command_request_ms_{0};
   bool has_dashboard_command_{false};
 };

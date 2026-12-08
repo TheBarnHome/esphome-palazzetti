@@ -49,7 +49,7 @@ sensor:
 
 `temperature_1` through `temperature_5` are read-only raw controller probe values in °C. The component reads T1–T4 together from `0x200A` and T5 from `0x2012`; it publishes the set only after both reads confirm, so it never presents a partial sample as fresh. Their physical meanings vary by stove model and are intentionally not labelled as room, water, or exhaust temperature.
 
-`power` is confirmed telemetry; when `control_enabled` and the device capability gates allow it, the guarded Number and Climate power presets can request levels 1–5. `setpoint_control` exposes the validated 30–80 °C setpoint request; `room_fan_control` exposes the model-gated 0–7 room-fan request. `fan_1_value` and `fan_2_value` remain diagnostic raw values. `fan_1_rpm` retains the audited source unit and is not assumed to be the exhaust fan on every model.
+`power` is confirmed telemetry; when `control_enabled` and the device capability gates allow it, the guarded Number and Climate power presets can request levels 1–5. `setpoint_control` exposes the validated 30–80 °C setpoint request. `room_fan_control` is for models with a confirmed room fan; do not configure it on the Hydro 16, which has no room-fan control. `fan_1_value` and `fan_2_value` remain diagnostic raw values. `fan_1_rpm` retains the audited source unit and is not assumed to be the exhaust fan on every model.
 
 ## Explicitly unavailable
 
