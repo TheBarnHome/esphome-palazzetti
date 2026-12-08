@@ -18,6 +18,8 @@ class RealTimeClock;
 
 namespace esphome::palazzetti {
 
+class PalazzettiClimate;
+
 enum class TransactionKind : uint8_t {
   TRANSACTION_NONE,
   TRANSACTION_READ_STATUS,
@@ -112,6 +114,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_power_control_number(number::Number *number) { this->power_control_number_ = number; }
   void set_setpoint_control_number(number::Number *number) { this->setpoint_control_number_ = number; }
   void set_room_fan_control_number(number::Number *number) { this->room_fan_control_number_ = number; }
+  void set_climate(PalazzettiClimate *climate) { this->climate_ = climate; }
   void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
     if (index < this->temperature_sensors_.size())
       this->temperature_sensors_[index] = sensor;
@@ -248,6 +251,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   number::Number *power_control_number_{nullptr};
   number::Number *setpoint_control_number_{nullptr};
   number::Number *room_fan_control_number_{nullptr};
+  PalazzettiClimate *climate_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};
   sensor::Sensor *power_sensor_{nullptr};
   sensor::Sensor *setpoint_candidate_1c33_raw_sensor_{nullptr};

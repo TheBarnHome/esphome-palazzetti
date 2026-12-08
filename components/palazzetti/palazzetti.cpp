@@ -1,4 +1,5 @@
 #include "palazzetti.h"
+#include "climate.h"
 #include "esphome/components/time/real_time_clock.h"
 
 #include <cstring>
@@ -179,6 +180,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
+      if (this->climate_ != nullptr)
+        this->climate_->update_status(this->last_status_);
       this->active_transaction_ = this->next_after_status_();
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -310,6 +313,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
         this->setpoint_candidate_1c54_raw_sensor_->publish_state(frame.bytes[1]);
       if (this->setpoint_control_number_ != nullptr)
         this->setpoint_control_number_->publish_state(frame.bytes[1]);
+      if (this->climate_ != nullptr)
+        this->climate_->update_target(frame.bytes[1]);
       this->active_transaction_ = this->ui_config_raw_sensor_ != nullptr ? TransactionKind::TRANSACTION_READ_UI_CONFIG
                                                                            : TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
@@ -589,6 +594,8 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
   const std::array<float, 5> values{{t1, t2, t3, t4, t5}};
   this->temperatures_ = values;
   this->has_temperatures_ = true;
+  if (this->climate_ != nullptr)
+    this->climate_->update_temperature(values[0]);
   for (uint8_t index = 0; index < this->temperature_sensors_.size(); index++) {
     if (this->temperature_sensors_[index] != nullptr)
       this->temperature_sensors_[index]->publish_state(values[index]);
