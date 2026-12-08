@@ -92,6 +92,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_command_result_text_sensor(text_sensor::TextSensor *sensor) { this->command_result_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
   void set_power_control_number(number::Number *number) { this->power_control_number_ = number; }
+  void set_setpoint_control_number(number::Number *number) { this->setpoint_control_number_ = number; }
   void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
     if (index < this->temperature_sensors_.size())
       this->temperature_sensors_[index] = sensor;
@@ -211,6 +212,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   text_sensor::TextSensor *command_result_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
   number::Number *power_control_number_{nullptr};
+  number::Number *setpoint_control_number_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};
   sensor::Sensor *power_sensor_{nullptr};
   sensor::Sensor *setpoint_candidate_1c33_raw_sensor_{nullptr};

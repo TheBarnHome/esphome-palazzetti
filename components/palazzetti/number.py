@@ -13,14 +13,17 @@ from . import DOMAIN, PalazzettiComponent
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"
 CONF_POWER_CONTROL = "power_control"
+CONF_SETPOINT_CONTROL = "setpoint_control"
 
 palazzetti_ns = cg.esphome_ns.namespace(DOMAIN)
 PowerControlNumber = palazzetti_ns.class_("PowerControlNumber", number.Number)
+SetpointControlNumber = palazzetti_ns.class_("SetpointControlNumber", number.Number)
 
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
         cv.Optional(CONF_POWER_CONTROL): number.number_schema(PowerControlNumber),
+        cv.Optional(CONF_SETPOINT_CONTROL): number.number_schema(SetpointControlNumber),
     }
 )
 
@@ -31,3 +34,7 @@ async def to_code(config: ConfigType) -> None:
         entity = await number.new_number(power_control, min_value=1, max_value=5, step=1)
         cg.add(entity.set_parent(parent))
         cg.add(parent.set_power_control_number(entity))
+    if setpoint_control := config.get(CONF_SETPOINT_CONTROL):
+        entity = await number.new_number(setpoint_control, min_value=30, max_value=80, step=1)
+        cg.add(entity.set_parent(parent))
+        cg.add(parent.set_setpoint_control_number(entity))

@@ -203,6 +203,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54:
       if (this->setpoint_candidate_1c54_raw_sensor_ != nullptr)
         this->setpoint_candidate_1c54_raw_sensor_->publish_state(frame.bytes[1]);
+      if (this->setpoint_control_number_ != nullptr)
+        this->setpoint_control_number_->publish_state(frame.bytes[1]);
       this->active_transaction_ = this->ui_config_raw_sensor_ != nullptr ? TransactionKind::TRANSACTION_READ_UI_CONFIG
                                                                            : TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
