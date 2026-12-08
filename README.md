@@ -69,4 +69,4 @@ The audited upstream commits are `Domochip/Palazzetti@4eb022a` and `Domochip/WPa
 
 ## Contributing
 
-Contributions must include tests and must not claim hardware validation without an actual controlled hardware test. English is used for code, comments and documentation.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions must include tests and must not claim hardware validation without an actual controlled hardware test. English is used for code, comments and documentation.

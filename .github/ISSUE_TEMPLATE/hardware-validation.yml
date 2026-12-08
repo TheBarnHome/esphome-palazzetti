@@ -1,0 +1,66 @@
+name: Controlled hardware validation
+about: Record an explicitly authorized read-only hardware test
+title: "hardware: "
+labels: ["hardware-validation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not submit a control/write test here. Use the staged read-only protocol in docs/hardware-validation.md. Include no secrets, personal addresses or unsafe wiring instructions.
+  - type: input
+    id: commit
+    attributes:
+      label: Firmware commit
+      description: Exact tested repository commit.
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Stove and controller identification
+      description: Exact stove model, controller/Fumis board markings and firmware label if known.
+    validations:
+      required: true
+  - type: input
+    id: adapter
+    attributes:
+      label: Adapter and electrical verification
+      description: Adapter revision, measured supply/reference/idle levels and confirmed pinout source.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Test stage
+      options:
+        - Passive observation only
+        - Read-only status
+        - Read-only telemetry
+        - Communication-loss behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and measured result
+      description: Include the expected result, actual measured result, and captured timing/frame evidence.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs and trace
+      description: Redact personal/network data. State explicitly if a capture is unavailable.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmations
+      options:
+        - label: The original controller remained connected and authoritative.
+          required: true
+        - label: No command/write endpoint or control action was enabled.
+          required: true
+        - label: The test was explicitly authorized and attended.
+          required: true
