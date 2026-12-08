@@ -32,7 +32,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getHiddenParameter(uint8_t,uint16_t *)` | one hidden parameter | `0..0x6e` | Read-only maintenance; unknown semantics | Compile-gated diagnostic | Deferred |
 | `getAllHiddenParameters(uint16_t (*)[0x6F])` | all hidden parameters | destination non-null | Read-only maintenance; unknown semantics | Local maintenance export | Deferred |
 | `readData(uint16_t,bool,uint16_t *)` | arbitrary raw read | all addresses | Dangerous diagnostic surface; no public generic endpoint | No normal exposure | Deferred/restricted |
-| `setPower(uint8_t, SetPowerResult *=nullptr)` | set PWR | exact Hydro profile; `1..5` | Single write and independent read-back | Native Number | Implemented; one 5→4 transition hardware-confirmed. |
+| `setPower(uint8_t, SetPowerResult *=nullptr)` | set PWR | exact Hydro profile; `1..5` | Single write and independent read-back | Native Number; Climate custom presets Power 1–5 | Implemented; Number path hardware-confirmed once; Climate preset path compiled but not hardware tested. |
 | `setPowerUp(SetPowerResult *=nullptr)` | increase power | existing `<5` | Reject boundary; no silent fallback | Action | Planned |
 | `setPowerDown(SetPowerResult *=nullptr)` | decrease power | existing `>1` | Reject boundary; fresh state | Action | Planned |
 | `setSetpoint(uint8_t,float *=nullptr)` | set main setpoint | exact Hydro profile; `30..80` | Single write to validated `0x1C54` and independent read-back; rejects out of range | Native Number | Implemented; 60→59 hardware-confirmed. |

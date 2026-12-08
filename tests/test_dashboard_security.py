@@ -13,6 +13,11 @@ def test_dashboard_uses_web_server_guard_middleware() -> None:
     assert "base_->add_handler_without_auth(" not in SOURCE
 
 
+def test_dashboard_emits_status_as_valid_json_string() -> None:
+    assert 'stream->print(ESPHOME_F("\\\""));' in SOURCE
+    assert 'stream->print(ESPHOME_F("null"));' in SOURCE
+
+
 def test_dashboard_has_no_write_route() -> None:
     """The pre-alpha dashboard is deliberately GET-only and command-free."""
     assert "request->method() == HTTP_GET" in SOURCE

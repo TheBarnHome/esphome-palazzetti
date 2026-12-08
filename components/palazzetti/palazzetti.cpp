@@ -671,6 +671,8 @@ void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
     this->power_sensor_->publish_state(this->power_);
   if (this->power_control_number_ != nullptr)
     this->power_control_number_->publish_state(this->power_);
+  if (this->climate_ != nullptr)
+    this->climate_->update_power(this->power_);
 }
 
 void PalazzettiComponent::publish_fans_(const protocol::FumisFrame &frame) {

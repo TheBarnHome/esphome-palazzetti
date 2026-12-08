@@ -80,7 +80,9 @@ void PalazzettiWeb::send_state_(AsyncWebServerRequest *request) {
   if (this->stove_->has_status()) {
     char status[8];
     snprintf(status, sizeof(status), "0x%04X", this->stove_->get_status());
+    stream->print(ESPHOME_F("\""));
     stream->print(status);
+    stream->print(ESPHOME_F("\""));
   } else {
     stream->print(ESPHOME_F("null"));
   }

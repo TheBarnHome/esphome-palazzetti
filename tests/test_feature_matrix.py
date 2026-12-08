@@ -40,6 +40,17 @@ def test_auxiliary_registers_are_read_only_diagnostics() -> None:
     assert "not validated" in readme
 
 
+def test_climate_power_presets_delegate_to_guarded_power_control() -> None:
+    climate = (ROOT / "components" / "palazzetti" / "climate.cpp").read_text()
+    climate_header = (ROOT / "components" / "palazzetti" / "climate.h").read_text()
+    hub = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    for power in range(1, 6):
+        assert f'"Power {power}"' in climate_header
+        assert f'"Power {power}"' in climate
+    assert "request_power(static_cast<uint8_t>(preset.c_str()[6] - '0'), expiry)" in climate
+    assert "this->climate_->update_power(this->power_)" in hub
+
+
 def test_identity_discovery_remains_one_shot_per_boot() -> None:
     source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     assert "identity_text_sensor_ != nullptr && !this->has_identity_" in source
