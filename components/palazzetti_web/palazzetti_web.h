@@ -10,11 +10,11 @@
 namespace esphome::palazzetti_web {
 
 /**
- * Read-only local dashboard.
+ * Authenticated local dashboard.
  *
  * Every route is registered through WebServerBase::add_handler(), so configured
- * ESPHome authentication and origin policy apply. This component has no command
- * endpoint and never accesses UART itself.
+ * ESPHome authentication and origin policy apply. Its fixed command allowlist
+ * only delegates to guarded parent requests; it never accesses UART itself.
  */
 class PalazzettiWeb final : public AsyncWebHandler, public Component {
  public:
@@ -31,10 +31,13 @@ class PalazzettiWeb final : public AsyncWebHandler, public Component {
   bool is_path_(AsyncWebServerRequest *request, const char *path) const;
   void send_page_(AsyncWebServerRequest *request);
   void send_state_(AsyncWebServerRequest *request);
+  void handle_control_(AsyncWebServerRequest *request);
 
   palazzetti::PalazzettiComponent *stove_;
   web_server_base::WebServerBase *base_;
   bool french_{false};
+  uint32_t last_command_request_ms_{0};
+  bool has_dashboard_command_{false};
 };
 
 }  // namespace esphome::palazzetti_web

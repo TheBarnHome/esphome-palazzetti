@@ -1,16 +1,19 @@
 # Embedded dashboard
 
-## Current pre-alpha scope
+`palazzetti_web` serves a self-contained, mobile-friendly local control page at `/palazzetti` and a cached state JSON document at `/palazzetti/state`. The UI presents the stove status, setpoint thermostat, power 1–5, room-fan level 0–7, start/normal-stop controls, identity, UI profile, fan RPM, and probes T1–T5. It has no CDN or remote asset dependency.
 
-`palazzetti_web` provides a small **read-only** local page at `/palazzetti` and state JSON at `/palazzetti/state`. It displays only cached, controller-confirmed status, raw MOD/VER/CORE identity, power, Fan 1 RPM and T1–T5 values. The response includes `fresh`; it becomes false after 30 seconds without a confirmed status response, while retained values are visibly labelled stale. It sends no command and cannot access the UART or protocol layer.
+The page polls state every five seconds, disables controls when the telemetry is stale or required values are missing, and never optimistically changes the displayed effective setting. A submitted request is shown as queued; only controller read-back updates the displayed setpoint/power/fan. Start and stop require a browser confirmation.
 
-It is intentionally not presented as the requested final dashboard. Chrono, clock, diagnostics, statistics, command confirmations, SSE and write endpoints are not implemented yet.
+## Command boundary
 
-## Authentication and origin policy
+The only write route is `POST /palazzetti/control`, registered through `WebServerBase::add_handler()` so configured ESPHome authentication and origin checks apply. The handler accepts only these action/value pairs:
 
-The component registers routes using `WebServerBase::add_handler()`, never `add_handler_without_auth()`. Therefore ESPHome web-server authentication and origin checks apply when `web_server` is configured with `auth`. The supplied [standalone dashboard example](../examples/standalone-dashboard.yaml) uses digest authentication.
+- `power`: integer 1–5 → `request_power()`
+- `setpoint`: integer 30–80 °C → `request_setpoint()`
+- `room_fan`: integer 0–7 → `request_room_fan()`
+- `start` / `stop`: no value → guarded `request_start()` / normal `request_stop()`
 
-The current dashboard is read-only; when control endpoints are introduced, authentication and server-side CSRF/command validation will be mandatory, with no compatibility bypass. HTTP is plaintext unless the ESPHome platform/configuration provides TLS. Do not expose the device directly to the Internet.
+Unknown actions, malformed/out-of-range values and requests faster than one per second are rejected. Calls are deferred onto the ESPHome loop, expire after five seconds, and pass through the same freshness, identity/capability checks and bounded arbiter as the native entities. There is no generic register, parameter, Chrono, or raw-memory write endpoint. HTTP is plaintext: keep the dashboard on a trusted LAN and do not expose it directly to the Internet.
 
 ## Configuration
 
@@ -24,7 +27,7 @@ web_server:
 
 palazzetti_web:
   palazzetti_id: stove
-  language: fr  # en or fr
+  language: fr
 ```
 
-`web_server` owns the listening port and credentials. The page uses no CDN or hosted resource. On ESP8266, enable it only after measuring the final firmware footprint; the dashboard currently has no ESP8266 hardware validation.
+The web-server authentication is mandatory for control. `web_server` owns the listening port and credentials. The frontend is a read-back display, not a safety system. The UI/command route is compiled and verified on ESP32 and ESP8266; hardware testing of the browser-originated controls is tracked separately from tests of the underlying native commands.

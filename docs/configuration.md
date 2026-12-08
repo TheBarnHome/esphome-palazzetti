@@ -21,7 +21,7 @@ palazzetti:
 
 `palazzetti` requires one dedicated UART with RX and TX at **38400 8N1**. The component refuses a mismatched configuration at ESPHome final validation.
 
-`update_interval` defaults to `15s`; current pre-alpha code schedules only one read-only status transaction per update. `control_enabled` defaults to `false` and has no control effect until the centralized validated command arbiter is implemented.
+`update_interval` defaults to `15s`. The component polls status and only the telemetry needed by configured entities. `control_enabled` defaults to `false`; when enabled, supported native requests pass through the centralized capability/freshness checks and command arbiter. Enable it only for a model whose control paths have been validated.
 
 ## Current diagnostic entities
 
@@ -45,12 +45,12 @@ sensor:
       name: Stove communication errors
 ```
 
-`connected` changes only after a checksum-valid response to the implemented status transaction. `status` is a raw `0xNNNN` controller status word. No semantic mapping is claimed yet. `communication_errors` is the consecutive transaction failure count; it is reset by a successful status response.
+`connected` changes only after a checksum-valid controller response. `status` is the raw `0xNNNN` controller status word; `status_detail` provides the decoded labels implemented from the audited controller mapping. `communication_errors` is the consecutive transaction failure count; it is reset by a successful status response.
 
 `temperature_1` through `temperature_5` are read-only raw controller probe values in °C. The component reads T1–T4 together from `0x200A` and T5 from `0x2012`; it publishes the set only after both reads confirm, so it never presents a partial sample as fresh. Their physical meanings vary by stove model and are intentionally not labelled as room, water, or exhaust temperature.
 
-`power` is the confirmed raw PWR level read from `0x202A`; it is telemetry, not a writable control yet. `fan_1_value`, `fan_2_value`, and `fan_1_rpm` are confirmed values from `0x2024`. The first two have no established physical unit/role and remain diagnostic raw values. `fan_1_rpm` retains the unit used by the audited reference source, but is not labelled as the exhaust fan because that mapping is not yet proven for every model.
+`power` is confirmed telemetry; when `control_enabled` and the device capability gates allow it, the guarded Number and Climate power presets can request levels 1–5. `setpoint_control` exposes the validated 30–80 °C setpoint request; `room_fan_control` exposes the model-gated 0–7 room-fan request. `fan_1_value` and `fan_2_value` remain diagnostic raw values. `fan_1_rpm` retains the audited source unit and is not assumed to be the exhaust fan on every model.
 
 ## Explicitly unavailable
 
-No `climate`, `number`, `switch`, `select`, `button`, automation action, clock, Chrono, parameter, hidden-parameter, raw read/write, or dashboard configuration exists in this pre-alpha release. Do not write YAML for planned options before they are documented and compiled.
+Climate and Number entities are available for the supported guarded controls; the optional dashboard configuration is documented in [dashboard.md](dashboard.md). Start/Stop and clock sync are narrow actions, not generic writes. Chrono schedule writes, Silent mode, public/hidden parameter writes, and generic raw-memory access remain unavailable.

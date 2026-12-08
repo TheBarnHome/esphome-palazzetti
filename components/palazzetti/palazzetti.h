@@ -90,6 +90,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   command::Rejection request_clock_sync(uint32_t expires_at);
   command::Rejection request_start(uint32_t expires_at);
   command::Rejection request_stop(uint32_t expires_at);
+  bool is_control_enabled() const { return this->control_enabled_; }
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }
@@ -101,11 +102,18 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint16_t get_fan_1_value() const { return this->fan_1_value_; }
   uint16_t get_fan_2_value() const { return this->fan_2_value_; }
   uint16_t get_fan_1_rpm() const { return this->fan_1_rpm_; }
+  uint8_t get_setpoint() const { return this->setpoint_; }
+  uint8_t get_room_fan() const { return this->room_fan_; }
+  bool has_pellet_quantity_used() const { return this->has_pellet_quantity_used_; }
+  uint16_t get_pellet_quantity_used() const { return this->pellet_quantity_used_; }
+  const char *get_last_command_result() const { return this->last_command_result_; }
   uint32_t get_last_communication_ms() const { return this->last_communication_ms_; }
   bool has_identity() const { return this->has_identity_; }
   uint16_t get_model() const { return this->model_; }
   uint16_t get_version() const { return this->version_; }
   uint16_t get_core() const { return this->core_; }
+  bool has_ui_config() const { return this->has_ui_config_; }
+  uint8_t get_ui_config() const { return this->ui_config_; }
   bool is_data_fresh(uint32_t now) const {
     return this->connected_ && this->has_status_ && now - this->last_communication_ms_ <= CACHE_MAX_AGE_MS;
   }
@@ -214,12 +222,16 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint32_t next_request_at_{0};
   uint32_t last_communication_ms_{0};
   uint16_t last_status_{0};
+  const char *last_command_result_{"not requested"};
   uint16_t model_{0};
   uint16_t version_{0};
   uint16_t core_{0};
   uint16_t fan_1_value_{0};
   uint16_t fan_2_value_{0};
   uint16_t fan_1_rpm_{0};
+  uint16_t pellet_quantity_used_{0};
+  uint8_t setpoint_{0};
+  uint8_t room_fan_{0xFF};
   uint8_t power_{0};
   uint8_t consecutive_failures_{0};
   uint8_t pending_power_{0};
@@ -248,6 +260,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool has_power_{false};
   bool has_fans_{false};
   bool has_identity_{false};
+  bool has_pellet_quantity_used_{false};
   bool last_published_data_fresh_{false};
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};

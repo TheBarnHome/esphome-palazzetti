@@ -27,16 +27,14 @@ command::Rejection PalazzettiComponent::request_start(uint32_t expires_at) {
   }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::START, 0, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
-  if (rejection != command::Rejection::ACCEPTED)
-    this->publish_command_result_("rejected");
+  this->publish_command_result_(rejection == command::Rejection::ACCEPTED ? "queued" : "rejected");
   return rejection;
 }
 
 command::Rejection PalazzettiComponent::request_stop(uint32_t expires_at) {
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::STOP, 0, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
-  if (rejection != command::Rejection::ACCEPTED)
-    this->publish_command_result_("rejected");
+  this->publish_command_result_(rejection == command::Rejection::ACCEPTED ? "queued" : "rejected");
   return rejection;
 }
 
@@ -63,36 +61,40 @@ command::Rejection PalazzettiComponent::request_clock_sync(uint32_t expires_at) 
   this->pending_clock_day_ = time.day_of_month;
   this->pending_clock_month_ = time.month;
   this->pending_clock_year_ = time.year - 2000;
+  this->publish_command_result_("queued");
   return rejection;
 }
 
 command::Rejection PalazzettiComponent::request_room_fan(uint8_t value, uint32_t expires_at) {
-  if (value > 7)
+  if (value > 7) {
+    this->publish_command_result_("rejected");
     return command::Rejection::INVALID_EXPIRY;
+  }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_ROOM_FAN, value, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
-  if (rejection != command::Rejection::ACCEPTED)
-    this->publish_command_result_("rejected");
+  this->publish_command_result_(rejection == command::Rejection::ACCEPTED ? "queued" : "rejected");
   return rejection;
 }
 
 command::Rejection PalazzettiComponent::request_setpoint(uint8_t value, uint32_t expires_at) {
-  if (value < 30 || value > 80)
+  if (value < 30 || value > 80) {
+    this->publish_command_result_("rejected");
     return command::Rejection::INVALID_EXPIRY;
+  }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_SETPOINT, value, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
-  if (rejection != command::Rejection::ACCEPTED)
-    this->publish_command_result_("rejected");
+  this->publish_command_result_(rejection == command::Rejection::ACCEPTED ? "queued" : "rejected");
   return rejection;
 }
 
 command::Rejection PalazzettiComponent::request_power(uint8_t value, uint32_t expires_at) {
-  if (value < 1 || value > 5)
+  if (value < 1 || value > 5) {
+    this->publish_command_result_("rejected");
     return command::Rejection::INVALID_EXPIRY;
+  }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_POWER, value, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
-  if (rejection != command::Rejection::ACCEPTED)
-    this->publish_command_result_("rejected");
+  this->publish_command_result_(rejection == command::Rejection::ACCEPTED ? "queued" : "rejected");
   return rejection;
 }
 
@@ -312,6 +314,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54:
+      this->setpoint_ = frame.bytes[1];
       if (this->setpoint_candidate_1c54_raw_sensor_ != nullptr)
         this->setpoint_candidate_1c54_raw_sensor_->publish_state(frame.bytes[1]);
       if (this->setpoint_control_number_ != nullptr)
@@ -334,6 +337,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->commit_success_();
       return;
     case TransactionKind::TRANSACTION_READ_ROOM_FAN_CANDIDATE:
+      this->room_fan_ = frame.bytes[1];
       if (this->room_fan_candidate_raw_sensor_ != nullptr)
         this->room_fan_candidate_raw_sensor_->publish_state(frame.bytes[1]);
       if (this->room_fan_control_number_ != nullptr)
@@ -699,6 +703,8 @@ void PalazzettiComponent::publish_dpress_actual_(const protocol::FumisFrame &fra
 }
 
 void PalazzettiComponent::publish_pellet_quantity_used_raw_(const protocol::FumisFrame &frame) {
+  this->pellet_quantity_used_ = frame.word_at(1);
+  this->has_pellet_quantity_used_ = true;
   if (this->pellet_quantity_used_raw_sensor_ != nullptr)
     this->pellet_quantity_used_raw_sensor_->publish_state(frame.word_at(1));
 }
@@ -801,6 +807,7 @@ void PalazzettiComponent::publish_cache_freshness_(uint32_t now) {
 }
 
 void PalazzettiComponent::publish_command_result_(const char *result) {
+  this->last_command_result_ = result;
   if (this->command_result_text_sensor_ != nullptr)
     this->command_result_text_sensor_->publish_state(result);
 }
