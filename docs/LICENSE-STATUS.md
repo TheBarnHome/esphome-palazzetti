@@ -14,6 +14,6 @@ An absent license is not permission to copy, modify or redistribute source, docu
 1. Obtain an explicit upstream license/permission for each intended reuse, or avoid that material completely.
 2. Review any independently implemented protocol code for clean-room provenance.
 3. Preserve required author attribution and license notices in `NOTICE` and release artifacts.
-4. Record the final license choice for this repository in the root `LICENSE`.
+4. **Completed 2026-12-08:** the repository's original material is licensed under GPL-3.0-or-later in the root `LICENSE`, compatible with ESPHome's GPLv3 C++ runtime.
 
-Until then this repository is pre-alpha research/development material only; it must not be represented as a redistributable replacement for either upstream project.
+This project license does not supply permission for third-party upstream material. Until the remaining provenance steps are complete, this repository remains pre-alpha research/development material and must not be represented as a redistributable replacement for either upstream project.

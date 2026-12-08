@@ -65,7 +65,7 @@ This is not a release candidate. The evidence gates and current blockers are tra
 
 ## Upstream attribution and licensing blocker
 
-The audited upstream commits are `Domochip/Palazzetti@4eb022a` and `Domochip/WPalaControl@3225541`. Both were used as behavioural references. Neither audited tree contains an explicit license or copyright/reuse notice. Consequently, this project does **not** vendor or redistribute either project's code, assets, schematic, or protocol captures. Release preparation is blocked until upstream licensing/permission and a clean-room review are resolved; see [LICENSE-STATUS.md](docs/LICENSE-STATUS.md).
+The audited upstream commits are `Domochip/Palazzetti@4eb022a` and `Domochip/WPalaControl@3225541`. Both were used as behavioural references. Neither audited tree contains an explicit license or copyright/reuse notice. Consequently, this project does **not** vendor or redistribute either project's code, assets, schematic, or protocol captures. The repository's original material is GPL-3.0-or-later, compatible with ESPHome's C++ runtime. Release preparation nevertheless remains blocked until upstream licensing/permission or a clean-room review resolves third-party provenance; see [LICENSE-STATUS.md](docs/LICENSE-STATUS.md).
 
 ## Contributing
 
