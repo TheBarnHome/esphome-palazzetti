@@ -126,6 +126,13 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL:
       this->publish_dpress_actual_(frame);
+      this->active_transaction_ = this->has_pellet_quantity_used_subscribers_()
+                                      ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
+                                      : TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
+      this->publish_pellet_quantity_used_(frame);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -170,6 +177,9 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL:
       address = DPRESS_ACTUAL_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
+      address = PELLET_QUANTITY_USED_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_NONE:
       return;
@@ -285,6 +295,11 @@ void PalazzettiComponent::publish_dpress_actual_(const protocol::FumisFrame &fra
     this->dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)));
 }
 
+void PalazzettiComponent::publish_pellet_quantity_used_(const protocol::FumisFrame &frame) {
+  if (this->pellet_quantity_used_sensor_ != nullptr)
+    this->pellet_quantity_used_sensor_->publish_state(frame.word_at(1));
+}
+
 void PalazzettiComponent::commit_success_() {
   this->last_communication_ms_ = App.get_loop_component_start_time();
   this->consecutive_failures_ = 0;
@@ -323,8 +338,10 @@ TransactionKind PalazzettiComponent::next_after_power_() const {
 }
 
 TransactionKind PalazzettiComponent::next_after_fans_() const {
-  return this->has_dpress_subscribers_() ? TransactionKind::TRANSACTION_READ_DPRESS_TARGET
-                                          : TransactionKind::TRANSACTION_NONE;
+  if (this->has_dpress_subscribers_())
+    return TransactionKind::TRANSACTION_READ_DPRESS_TARGET;
+  return this->has_pellet_quantity_used_subscribers_() ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
+                                                        : TransactionKind::TRANSACTION_NONE;
 }
 
 bool PalazzettiComponent::has_identity_subscribers_() const {
@@ -348,6 +365,10 @@ bool PalazzettiComponent::has_fan_subscribers_() const {
 
 bool PalazzettiComponent::has_dpress_subscribers_() const {
   return this->dpress_target_sensor_ != nullptr || this->dpress_actual_sensor_ != nullptr;
+}
+
+bool PalazzettiComponent::has_pellet_quantity_used_subscribers_() const {
+  return this->pellet_quantity_used_sensor_ != nullptr;
 }
 
 void PalazzettiComponent::publish_connection_(bool connected) {

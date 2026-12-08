@@ -19,6 +19,7 @@ CONF_FAN_2_VALUE = "fan_2_value"
 CONF_FAN_1_RPM = "fan_1_rpm"
 CONF_DPRESS_TARGET = "dpress_target"
 CONF_DPRESS_ACTUAL = "dpress_actual"
+CONF_PELLET_QUANTITY_USED = "pellet_quantity_used"
 TEMPERATURE_KEYS = tuple(f"temperature_{index}" for index in range(1, 6))
 
 CONFIG_SCHEMA = cv.Schema(
@@ -39,6 +40,9 @@ CONFIG_SCHEMA = cv.Schema(
         ),
         cv.Optional(CONF_DPRESS_TARGET): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_DPRESS_ACTUAL): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
+        cv.Optional(CONF_PELLET_QUANTITY_USED): sensor.sensor_schema(
+            accuracy_decimals=0, entity_category="diagnostic", icon="mdi:counter"
+        ),
         **{
             cv.Optional(key): sensor.sensor_schema(
                 unit_of_measurement="°C",
@@ -75,6 +79,9 @@ async def to_code(config: ConfigType) -> None:
     if dpress_actual := config.get(CONF_DPRESS_ACTUAL):
         entity = await sensor.new_sensor(dpress_actual)
         cg.add(parent.set_dpress_actual_sensor(entity))
+    if pellet_quantity_used := config.get(CONF_PELLET_QUANTITY_USED):
+        entity = await sensor.new_sensor(pellet_quantity_used)
+        cg.add(parent.set_pellet_quantity_used_sensor(entity))
     for index, key in enumerate(TEMPERATURE_KEYS):
         if temperature := config.get(key):
             entity = await sensor.new_sensor(temperature)

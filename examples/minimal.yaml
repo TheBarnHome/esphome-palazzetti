@@ -72,6 +72,8 @@ sensor:
       name: Stove raw differential pressure target
     dpress_actual:
       name: Stove raw differential pressure actual
+    pellet_quantity_used:
+      name: Stove raw pellet quantity used
     temperature_1:
       name: Stove temperature 1
     temperature_2:
