@@ -220,6 +220,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool pending_room_fan_confirmation_{false};
   bool pending_clock_confirmation_{false};
   bool pending_start_stop_confirmation_{false};
+  bool pending_start_command_{false};
   uint16_t pending_status_before_{0};
   uint8_t ui_config_{0};
   bool has_ui_config_{false};

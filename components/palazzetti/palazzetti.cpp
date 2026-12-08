@@ -158,9 +158,12 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       const uint16_t status = frame.word_at(1);
       this->last_status_ = status;
       this->publish_status_(status);
-      const bool changed = status != this->pending_status_before_;
-      this->publish_command_result_(changed ? "confirmed" : "uncertain");
-      ESP_LOGI(TAG, "Fumis start/stop command %s: status 0x%04X", changed ? "confirmed" : "delivery uncertain", status);
+      // A changed STATUS alone is not confirmation: e.g. 0xF1 is the
+      // WPalaControl Chimney Alarm status, not a successful Stop state.
+      const bool confirmed = this->pending_start_command_ ? (status >= 2 && status <= 9)
+                                                           : (status == 0 || status == 1 || (status >= 10 && status <= 12));
+      this->publish_command_result_(confirmed ? "confirmed" : "uncertain");
+      ESP_LOGI(TAG, "Fumis start/stop command %s: status 0x%04X", confirmed ? "confirmed" : "delivery uncertain", status);
       this->pending_start_stop_confirmation_ = false;
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
@@ -538,6 +541,7 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
     this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_DATE_TIME;
   } else if (request->kind == command::Kind::START || request->kind == command::Kind::STOP) {
     this->pending_status_before_ = this->last_status_;
+    this->pending_start_command_ = request->kind == command::Kind::START;
     this->pending_start_stop_confirmation_ = true;
     this->active_transaction_ = request->kind == command::Kind::START ? TransactionKind::TRANSACTION_WRITE_START
                                                                          : TransactionKind::TRANSACTION_WRITE_STOP;
