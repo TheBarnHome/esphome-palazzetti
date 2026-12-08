@@ -83,6 +83,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
   void set_identity_text_sensor(text_sensor::TextSensor *sensor) { this->identity_text_sensor_ = sensor; }
   void set_date_time_text_sensor(text_sensor::TextSensor *sensor) { this->date_time_text_sensor_ = sensor; }
+  void set_command_result_text_sensor(text_sensor::TextSensor *sensor) { this->command_result_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
   void set_power_control_number(number::Number *number) { this->power_control_number_ = number; }
   void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
@@ -131,6 +132,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void publish_connection_(bool connected);
   void publish_cache_freshness_(uint32_t now);
   void publish_status_(uint16_t status);
+  void publish_command_result_(const char *result);
   void publish_identity_(const protocol::FumisFrame &frame);
   void publish_date_time_(const protocol::FumisFrame &frame);
   void publish_temperatures_(uint16_t temperature_5_raw);
@@ -190,6 +192,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   text_sensor::TextSensor *status_text_sensor_{nullptr};
   text_sensor::TextSensor *identity_text_sensor_{nullptr};
   text_sensor::TextSensor *date_time_text_sensor_{nullptr};
+  text_sensor::TextSensor *command_result_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
   number::Number *power_control_number_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};

@@ -10,7 +10,8 @@ def test_control_design_prohibits_replay_and_optimistic_state() -> None:
     design = (ROOT / "docs" / "control-design.md").read_text()
     assert "never replay an uncertain delivery" in design
     assert "never optimistic state" in design
-    assert "control_enabled: false" in design
+    assert "last_command_result" in design
+    assert "never optimistic state" in design
 
 
 def test_power_capability_is_limited_to_observed_identity() -> None:

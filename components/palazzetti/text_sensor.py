@@ -15,6 +15,7 @@ CONF_PALAZZETTI_ID = "palazzetti_id"
 CONF_STATUS = "status"
 CONF_IDENTITY = "identity"
 CONF_DATE_TIME = "date_time"
+CONF_LAST_COMMAND_RESULT = "last_command_result"
 
 CONFIG_SCHEMA = cv.Schema(
     {
@@ -22,6 +23,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_STATUS): text_sensor.text_sensor_schema(entity_category="diagnostic"),
         cv.Optional(CONF_IDENTITY): text_sensor.text_sensor_schema(entity_category="diagnostic"),
         cv.Optional(CONF_DATE_TIME): text_sensor.text_sensor_schema(entity_category="diagnostic"),
+        cv.Optional(CONF_LAST_COMMAND_RESULT): text_sensor.text_sensor_schema(entity_category="diagnostic"),
     }
 )
 
@@ -37,3 +39,6 @@ async def to_code(config: ConfigType) -> None:
     if date_time := config.get(CONF_DATE_TIME):
         entity = await text_sensor.new_text_sensor(date_time)
         cg.add(parent.set_date_time_text_sensor(entity))
+    if result := config.get(CONF_LAST_COMMAND_RESULT):
+        entity = await text_sensor.new_text_sensor(result)
+        cg.add(parent.set_command_result_text_sensor(entity))

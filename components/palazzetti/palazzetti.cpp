@@ -20,8 +20,11 @@ void PalazzettiComponent::request_identity_refresh() {
 command::Rejection PalazzettiComponent::request_power(uint8_t value, uint32_t expires_at) {
   if (value < 1 || value > 5)
     return command::Rejection::INVALID_EXPIRY;
-  return this->command_arbiter_.enqueue(command::Kind::SET_POWER, value, expires_at,
-                                        this->command_context_(App.get_loop_component_start_time()));
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_POWER, value, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED)
+    this->publish_command_result_("rejected");
+  return rejection;
 }
 
 void PalazzettiComponent::setup() {
@@ -126,10 +129,13 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_POWER_CONFIRM:
       this->publish_power_(frame);
-      if (frame.bytes[1] != this->pending_power_)
+      if (frame.bytes[1] != this->pending_power_) {
         ESP_LOGW(TAG, "Fumis power command delivery uncertain: read-back %u, expected %u", frame.bytes[1], this->pending_power_);
-      else
+        this->publish_command_result_("uncertain");
+      } else {
         ESP_LOGI(TAG, "Fumis power command confirmed: read-back %u", frame.bytes[1]);
+        this->publish_command_result_("confirmed");
+      }
       this->pending_power_confirmation_ = false;
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
@@ -263,6 +269,8 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
+  if (this->pending_power_confirmation_)
+    this->publish_command_result_("uncertain");
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
   this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
@@ -452,6 +460,11 @@ void PalazzettiComponent::publish_cache_freshness_(uint32_t now) {
     return;
   this->last_published_data_fresh_ = fresh;
   this->data_fresh_binary_sensor_->publish_state(fresh);
+}
+
+void PalazzettiComponent::publish_command_result_(const char *result) {
+  if (this->command_result_text_sensor_ != nullptr)
+    this->command_result_text_sensor_->publish_state(result);
 }
 
 void PalazzettiComponent::publish_status_(uint16_t status) {
