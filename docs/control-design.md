@@ -28,7 +28,7 @@ No command survives boot, Wi-Fi/API reconnect, UART reconnect, or a queue timeou
 
 ## Candidate progression
 
-The first possible candidate is a non-ignition setting, but only after a separately authorized attended test establishes its exact model capability, safe source state, expected register echo, and independent effective-state read-back. Power, setpoint, and fan writes have model-dependent upstream paths and remain unproven for Hydro 16. Start/stop and Chrono are higher risk and have no implementation target.
+Power is the first source-level candidate. Its command path is statically restricted to the exact controller identity observed on the reviewed Hydro 16: `model-specific identity gate`. This identity allow-list prevents the Power entity from admitting writes to any other model/firmware/core combination. The previous attended Power test remains uncertain, so this allow-list is an admission boundary, not proof of Hydro 16 command semantics. Setpoint and fan writes remain unproven; start/stop and Chrono are higher risk and have no implementation target.
 
 ## Pellet counter
 

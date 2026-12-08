@@ -109,6 +109,11 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t DPRESS_TARGET_ADDRESS = 0x2000;
   static constexpr uint16_t DPRESS_ACTUAL_ADDRESS = 0x2020;
   static constexpr uint16_t PELLET_QUANTITY_USED_ADDRESS = 0x2002;
+  // Exact identity observed on the only reviewed Hydro 16 target. New models
+  // remain control-disabled until their command semantics are independently proven.
+  static constexpr uint16_t POWER_CAPABLE_MODEL = 18;
+  static constexpr uint16_t POWER_CAPABLE_VERSION = 46;
+  static constexpr uint16_t POWER_CAPABLE_CORE = 132;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
   // Two default 15-second polling intervals; cache values remain observable but
   // must not be used as fresh state after this conservative bound.
@@ -121,6 +126,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void start_read_(uint32_t now);
   void schedule_pending_command_(uint32_t now);
   command::Context command_context_(uint32_t now) const;
+  bool has_power_control_capability_() const;
   void fail_transaction_(const char *reason, uint32_t now);
   void publish_connection_(bool connected);
   void publish_cache_freshness_(uint32_t now);

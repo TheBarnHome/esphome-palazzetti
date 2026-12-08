@@ -236,11 +236,16 @@ void PalazzettiComponent::start_read_(uint32_t now) {
   this->response_deadline_ = now + RESPONSE_TIMEOUT_MS;
 }
 
+bool PalazzettiComponent::has_power_control_capability_() const {
+  return this->has_identity_ && this->model_ == POWER_CAPABLE_MODEL && this->version_ == POWER_CAPABLE_VERSION &&
+         this->core_ == POWER_CAPABLE_CORE;
+}
+
 command::Context PalazzettiComponent::command_context_(uint32_t now) const {
   return command::Context{.control_enabled = this->control_enabled_,
                           .connected = this->connected_,
                           .fresh = this->is_data_fresh(now),
-                          .capability_known = this->has_identity_,
+                          .capability_known = this->has_power_control_capability_(),
                           .now = now};
 }
 
