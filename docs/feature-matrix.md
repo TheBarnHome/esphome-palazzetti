@@ -4,7 +4,7 @@
 
 This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4eb022a984cbecc0a66bedc74cd683efe65f3811`, `src/Palazzetti.h` (library version 4.1.1). The implementation state applies to this repository, not the upstream library.
 
-`CR` below is `Palazzetti::CommandResult`: `OK`, `COMMUNICATION_ERROR`, `BUSY`, `UNSUPPORTED`, `PARSER_ERROR`, or `ERROR`. The enum's source numeric comments are unreliable: its underlying unsigned enum values are sequential. `Fresh cache` means a future command arbiter must have confirmed capability/state data within its configured TTL. **No non-read operation is implemented today.**
+`CR` below is `Palazzetti::CommandResult`: `OK`, `COMMUNICATION_ERROR`, `BUSY`, `UNSUPPORTED`, `PARSER_ERROR`, or `ERROR`. The enum's source numeric comments are unreliable: its underlying unsigned enum values are sequential. `Fresh cache` means a future command arbiter must have confirmed capability/state data within its configured TTL. Power, Setpoint, and Room fan have constrained native command paths; each is exact-Hydro-gated, single-write, independently read back, and not replayed.
 
 | Public method / signature | Function / returned data | Valid inputs or capability | Risk and required validation | ESPHome / dashboard plan | Status / tests |
 | --- | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getAllStatus(bool, AllStatusData&)` | Bulk cached/refresh telemetry | Initialized | Cache must have timestamps; reject partial/stale data | Sensors/text/climate | Planned |
 | `getAllTemps(AllTempsData&)` | T1…T5 | Controller response | Do not assign probe semantics generically | `sensor` raw probes | Implemented incrementally as confirmed T1–T5 read transaction; host protocol tests + firmware compiled, no hardware test |
 | `getStatus(StatusData&)` | STATUS/LSTATUS/FSTATUS | Controller response | Status code mapping model-specific | Text/raw diagnostic | Status word read is partial implementation |
-| `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Confirmed telemetry only | Number/climate/sensors | Partial: Hydro UI config 4 selects FLUID 2 candidate `0x1C54`, read as 60; unit/range/effective semantics remain unproven |
+| `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Exact Hydro profile only | Native Number + raw diagnostics | Native 30–80 Number on `0x1C54`; tested 60→59 with independent read-back. Unit/effective heating semantics remain unproven. |
 | `getPower(PowerData&)` | PWR, FDR | Controller response | Confirmed telemetry only | Number/sensors | Implemented for PWR: native number with exact-identity gate, single write/read-back; one Hydro 5→4 transition hardware-confirmed |
 | `getFanData(FanData&)` | F1/F2/F3/F4 values/levels | Fan capability | Feature-gate F3/F4 | Numbers/sensors | Partial: confirmed F1V/F2V/F1RPM diagnostics; levels and F3/F4 await capability discovery |
 | `getDPressData(DPressData&)` | target/actual delta pressure | Controller response | Sign/unit preserved; diagnostic | Sensors | Partial: raw target unsigned word and actual signed word, no unit/model claim and no hardware test |
@@ -32,14 +32,14 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getHiddenParameter(uint8_t,uint16_t *)` | one hidden parameter | `0..0x6e` | Read-only maintenance; unknown semantics | Compile-gated diagnostic | Deferred |
 | `getAllHiddenParameters(uint16_t (*)[0x6F])` | all hidden parameters | destination non-null | Read-only maintenance; unknown semantics | Local maintenance export | Deferred |
 | `readData(uint16_t,bool,uint16_t *)` | arbitrary raw read | all addresses | Dangerous diagnostic surface; no public generic endpoint | No normal exposure | Deferred/restricted |
-| `setPower(uint8_t, SetPowerResult *=nullptr)` | set PWR | `1..5` | Require fresh power capability/state; reread confirmation | Number/action/dashboard | Planned |
+| `setPower(uint8_t, SetPowerResult *=nullptr)` | set PWR | exact Hydro profile; `1..5` | Single write and independent read-back | Native Number | Implemented; one 5→4 transition hardware-confirmed. |
 | `setPowerUp(SetPowerResult *=nullptr)` | increase power | existing `<5` | Reject boundary; no silent fallback | Action | Planned |
 | `setPowerDown(SetPowerResult *=nullptr)` | decrease power | existing `>1` | Reject boundary; fresh state | Action | Planned |
 | `setSetpoint(uint8_t,float *=nullptr)` | set main setpoint | controller SPL limits | Reject outside discovered limits; upstream clamps | Number/climate/action | Planned |
 | `setSetpoint(float,float *=nullptr)` | fine main setpoint | controller FLUID/limits | Reject unsupported precision; no clamp | Number/climate/action | Planned |
 | `setSetPointUp(float *=nullptr)` | increase setpoint | fresh current setpoint/limit | Reject at maximum | Action | Planned |
 | `setSetPointDown(float *=nullptr)` | decrease setpoint | fresh current setpoint/limit | Reject at minimum | Action | Planned |
-| `setRoomFan(uint8_t,SetRoomFanResult *=nullptr)` | set room fan | raw external `0..7`; F2 capability | Confirm mapping and side effect (may change power); no generic range | Number/select/action | Planned |
+| `setRoomFan(uint8_t,SetRoomFanResult *=nullptr)` | set room fan | exact Hydro profile; `0..7` | Single write plus independent read-back; mechanical effect remains required | Native Number | 0→1 at `0x2036` hardware-confirmed; levels 2–7 and mechanical airflow remain unproven. |
 | `setRoomFanUp(SetRoomFanResult *=nullptr)` | increase room fan | fresh fan range | Reject boundary/capability | Action | Planned |
 | `setRoomFanDown(SetRoomFanResult *=nullptr)` | decrease room fan | fresh fan range | Reject boundary/capability | Action | Planned |
 | `setRoomFan3(uint8_t,uint16_t *=nullptr)` | set fan 3 | `0..5`, F2TYPE `4/5` | Capability-gated | Number/action | Planned |
