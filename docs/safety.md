@@ -4,7 +4,7 @@ A Fumis stove is a combustion appliance. This component is an observer/controlle
 
 ## Current implementation
 
-Current code has no command path. `control_enabled` is retained for the future central arbiter and defaults to `false`.
+`control_enabled` defaults to `false`. The current source contains an opt-in native power-control transport foundation: admission requires fresh state and identity discovery, emits one write, then reads power back at the next stove poll. It is not deployed or hardware-validated; all other controls remain absent.
 
 ## Rules for future command support
 

@@ -1,4 +1,4 @@
-"""No configuration may imply that appliance writes are already available."""
+"""Control is disabled by default until the user explicitly opts in."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).parents[1]
 
 
-def test_control_enabled_true_is_rejected_until_command_path_exists(tmp_path: Path) -> None:
+def test_control_enabled_true_is_accepted_for_gated_power_transport(tmp_path: Path) -> None:
     config = f"""\
 esphome:
   name: controls-disabled-test
@@ -38,5 +38,4 @@ palazzetti:
         capture_output=True,
         check=False,
     )
-    assert result.returncode != 0
-    assert "non-replaying command path" in (result.stdout + result.stderr)
+    assert result.returncode == 0, result.stdout + result.stderr

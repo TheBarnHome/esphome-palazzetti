@@ -1,6 +1,6 @@
 # Control design and evidence gates
 
-No control entity or action is implemented. `control_enabled: false` remains required for the deployed Hydro 16 device.
+The deployed Hydro 16 remains `control_enabled: false`. Source code contains one opt-in native power entity backed by the command arbiter, but it is not deployed or hardware-validated. No other control entity or action is implemented.
 
 ## Why upstream write behaviour is not reusable
 
