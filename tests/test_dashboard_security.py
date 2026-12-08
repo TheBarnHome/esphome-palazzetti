@@ -33,6 +33,10 @@ def test_hydro_dashboard_hides_unavailable_room_fan() -> None:
     assert "command == 3 && !this->show_room_fan_" in SOURCE
     assert "q('roomFanControl').hidden=!d.roomFanEnabled" in SOURCE
     assert "Informations du poêle" not in SOURCE
+    assert "<section class='facts'>" not in SOURCE
+    assert "id='temps'" not in SOURCE
+    assert "<footer class='foot'>" not in SOURCE
+    assert "id='identity'" not in SOURCE
 
 
 def test_dashboard_emits_status_as_valid_json_string() -> None:
