@@ -180,8 +180,11 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
-      if (this->climate_ != nullptr)
+      if (this->climate_ != nullptr) {
         this->climate_->update_status(this->last_status_);
+        if (this->has_temperatures_)
+          this->climate_->update_temperature(this->temperatures_[0]);
+      }
       this->active_transaction_ = this->next_after_status_();
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
