@@ -144,6 +144,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t POWER_CAPABLE_VERSION = 46;
   static constexpr uint16_t POWER_CAPABLE_CORE = 132;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
+  static constexpr uint32_t CLOCK_CONFIRM_SETTLE_MS = 500;
   // Two default 15-second polling intervals; cache values remain observable but
   // must not be used as fresh state after this conservative bound.
   static constexpr uint32_t CACHE_MAX_AGE_MS = 30000;

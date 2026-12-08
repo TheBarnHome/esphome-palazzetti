@@ -393,6 +393,9 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       }
       ESP_LOGI(TAG, "Fumis clock write dispatched; awaiting read-back");
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_DATE_TIME_CONFIRM;
+      // The controller can publish its pre-write clock for the immediately following poll.
+      // Delay only the independent confirmation read; never replay the date write.
+      this->next_request_at_ = now + CLOCK_CONFIRM_SETTLE_MS;
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     }
