@@ -12,4 +12,4 @@ def test_hardware_protocol_records_uncertain_write_without_claiming_validation()
     assert "control_enabled: false" in protocol
     assert "delivery uncertain" in protocol
     assert "does not validate power control" in protocol
-    assert "separately approved test plan" in protocol
+    assert "separately authorized" in protocol
