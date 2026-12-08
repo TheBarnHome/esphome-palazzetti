@@ -30,6 +30,14 @@ def test_start_stop_predicates_reject_alarm_status_as_confirmation() -> None:
     assert "0xF1 is the" in source
 
 
+def test_climate_reuses_only_gated_native_commands() -> None:
+    source = (ROOT / "components" / "palazzetti" / "climate.cpp").read_text()
+    assert "request_setpoint" in source
+    assert "request_start" in source
+    assert "request_stop" in source
+    assert "write" not in source.lower()
+
+
 def test_pellet_counter_is_not_claimed_as_a_semantic_total() -> None:
     design = (ROOT / "docs" / "control-design.md").read_text()
     assert "not a kilogram value" in design
