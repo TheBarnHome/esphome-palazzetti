@@ -37,6 +37,8 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_ROOM_FAN_CANDIDATE,
   TRANSACTION_WRITE_ROOM_FAN,
   TRANSACTION_READ_ROOM_FAN_CONFIRM,
+  TRANSACTION_WRITE_DATE_TIME,
+  TRANSACTION_READ_DATE_TIME_CONFIRM,
   TRANSACTION_WRITE_SETPOINT,
   TRANSACTION_READ_SETPOINT_CONFIRM,
   TRANSACTION_WRITE_POWER,
@@ -74,6 +76,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   command::Rejection request_power(uint8_t value, uint32_t expires_at);
   command::Rejection request_setpoint(uint8_t value, uint32_t expires_at);
   command::Rejection request_room_fan(uint8_t value, uint32_t expires_at);
+  command::Rejection request_clock_sync(uint32_t expires_at);
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }
@@ -200,9 +203,12 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint8_t pending_power_{0};
   uint8_t pending_setpoint_{0};
   uint8_t pending_room_fan_{0};
+  uint8_t pending_clock_second_{0}, pending_clock_minute_{0}, pending_clock_hour_{0};
+  uint8_t pending_clock_day_{0}, pending_clock_month_{0}, pending_clock_year_{0}, pending_clock_weekday_{0};
   bool pending_power_confirmation_{false};
   bool pending_setpoint_confirmation_{false};
   bool pending_room_fan_confirmation_{false};
+  bool pending_clock_confirmation_{false};
   uint8_t ui_config_{0};
   bool has_ui_config_{false};
   command::Arbiter command_arbiter_{};

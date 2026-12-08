@@ -10,7 +10,7 @@ from esphome.types import ConfigType
 
 CODEOWNERS = ["@TheBarnHome"]
 DEPENDENCIES = ["uart"]
-AUTO_LOAD = ["binary_sensor", "button", "number", "sensor", "text_sensor"]
+AUTO_LOAD = ["binary_sensor", "button", "number", "sensor", "text_sensor", "time"]
 MULTI_CONF = True
 DOMAIN = "palazzetti"
 

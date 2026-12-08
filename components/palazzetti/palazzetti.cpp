@@ -1,4 +1,5 @@
 #include "palazzetti.h"
+#include "esphome/components/time/real_time_clock.h"
 
 #include <cstring>
 
@@ -15,6 +16,28 @@ void PalazzettiComponent::request_identity_refresh() {
   this->has_identity_ = false;
   if (this->link_state_ == LinkState::LINK_IDLE && this->active_transaction_ == TransactionKind::TRANSACTION_NONE)
     this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
+}
+
+command::Rejection PalazzettiComponent::request_clock_sync(uint32_t expires_at) {
+  if (this->time_ == nullptr)
+    return command::Rejection::CAPABILITY_UNKNOWN;
+  const auto time = this->time_->now();
+  if (!time.is_valid() || time.year < 2000 || time.year > 2099)
+    return command::Rejection::CAPABILITY_UNKNOWN;
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::SYNC_CLOCK, 0, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED) {
+    this->publish_command_result_("rejected");
+    return rejection;
+  }
+  this->pending_clock_second_ = time.second;
+  this->pending_clock_minute_ = time.minute;
+  this->pending_clock_hour_ = time.hour;
+  this->pending_clock_weekday_ = time.day_of_week;
+  this->pending_clock_day_ = time.day_of_month;
+  this->pending_clock_month_ = time.month;
+  this->pending_clock_year_ = time.year - 2000;
+  return rejection;
 }
 
 command::Rejection PalazzettiComponent::request_room_fan(uint8_t value, uint32_t expires_at) {
@@ -106,6 +129,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_WRITE_POWER:
     case TransactionKind::TRANSACTION_WRITE_SETPOINT:
     case TransactionKind::TRANSACTION_WRITE_ROOM_FAN:
+    case TransactionKind::TRANSACTION_WRITE_DATE_TIME:
       // A write has no reliable Fumis response; confirmation uses the next read.
       return;
     case TransactionKind::TRANSACTION_READ_STATUS:
@@ -132,6 +156,18 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
+    case TransactionKind::TRANSACTION_READ_DATE_TIME_CONFIRM: {
+      this->publish_date_time_(frame);
+      const bool confirmed = frame.bytes[3] == this->pending_clock_hour_ && frame.bytes[5] == this->pending_clock_day_ &&
+                             frame.bytes[6] == this->pending_clock_month_ && frame.bytes[7] == this->pending_clock_year_;
+      this->publish_command_result_(confirmed ? "confirmed" : "uncertain");
+      ESP_LOGI(TAG, "Fumis clock command %s", confirmed ? "confirmed" : "delivery uncertain");
+      this->pending_clock_confirmation_ = false;
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
       std::memcpy(this->pending_temperatures_.data(), frame.bytes.data() + 1, this->pending_temperatures_.size());
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY;
@@ -337,6 +373,25 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     }
+    case TransactionKind::TRANSACTION_READ_DATE_TIME_CONFIRM:
+      address = DATE_TIME_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_WRITE_DATE_TIME: {
+      this->request_frame_ = protocol::FumisFrame::set_date_time(
+          this->pending_clock_second_, this->pending_clock_minute_, this->pending_clock_hour_, this->pending_clock_weekday_,
+          this->pending_clock_day_, this->pending_clock_month_, this->pending_clock_year_);
+      this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+      const auto flush_result = this->flush();
+      if (flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS &&
+          flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS) {
+        this->fail_transaction_("clock write flush failure", now);
+        return;
+      }
+      ESP_LOGI(TAG, "Fumis clock write dispatched; awaiting read-back");
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_DATE_TIME_CONFIRM;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
       break;
@@ -408,11 +463,15 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
     this->pending_room_fan_ = request->value;
     this->pending_room_fan_confirmation_ = true;
     this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_ROOM_FAN;
+  } else if (request->kind == command::Kind::SYNC_CLOCK) {
+    this->pending_clock_confirmation_ = true;
+    this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_DATE_TIME;
   }
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
-  if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_ || this->pending_room_fan_confirmation_)
+  if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_ || this->pending_room_fan_confirmation_ ||
+      this->pending_clock_confirmation_)
     this->publish_command_result_("uncertain");
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
