@@ -89,7 +89,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_fan_1_rpm_sensor(sensor::Sensor *sensor) { this->fan_1_rpm_sensor_ = sensor; }
   void set_dpress_target_sensor(sensor::Sensor *sensor) { this->dpress_target_sensor_ = sensor; }
   void set_dpress_actual_sensor(sensor::Sensor *sensor) { this->dpress_actual_sensor_ = sensor; }
-  void set_pellet_quantity_used_sensor(sensor::Sensor *sensor) { this->pellet_quantity_used_sensor_ = sensor; }
+  void set_pellet_quantity_used_raw_sensor(sensor::Sensor *sensor) { this->pellet_quantity_used_raw_sensor_ = sensor; }
 
  protected:
   static constexpr uint16_t STATUS_ADDRESS = 0x201C;
@@ -124,7 +124,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void publish_fans_(const protocol::FumisFrame &frame);
   void publish_dpress_target_(const protocol::FumisFrame &frame);
   void publish_dpress_actual_(const protocol::FumisFrame &frame);
-  void publish_pellet_quantity_used_(const protocol::FumisFrame &frame);
+  void publish_pellet_quantity_used_raw_(const protocol::FumisFrame &frame);
   void commit_success_();
   TransactionKind next_after_status_() const;
   TransactionKind next_after_identity_() const;
@@ -137,7 +137,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool has_temperature_subscribers_() const;
   bool has_fan_subscribers_() const;
   bool has_dpress_subscribers_() const;
-  bool has_pellet_quantity_used_subscribers_() const;
+  bool has_pellet_quantity_used_raw_subscribers_() const;
 
   protocol::FumisFrameParser frame_parser_;
   protocol::FumisFrame request_frame_{};
@@ -181,7 +181,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   sensor::Sensor *fan_1_rpm_sensor_{nullptr};
   sensor::Sensor *dpress_target_sensor_{nullptr};
   sensor::Sensor *dpress_actual_sensor_{nullptr};
-  sensor::Sensor *pellet_quantity_used_sensor_{nullptr};
+  sensor::Sensor *pellet_quantity_used_raw_sensor_{nullptr};
 };
 
 }  // namespace esphome::palazzetti

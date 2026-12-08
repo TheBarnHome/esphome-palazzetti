@@ -126,13 +126,13 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL:
       this->publish_dpress_actual_(frame);
-      this->active_transaction_ = this->has_pellet_quantity_used_subscribers_()
+      this->active_transaction_ = this->has_pellet_quantity_used_raw_subscribers_()
                                       ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
                                       : TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
-      this->publish_pellet_quantity_used_(frame);
+      this->publish_pellet_quantity_used_raw_(frame);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -295,9 +295,9 @@ void PalazzettiComponent::publish_dpress_actual_(const protocol::FumisFrame &fra
     this->dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)));
 }
 
-void PalazzettiComponent::publish_pellet_quantity_used_(const protocol::FumisFrame &frame) {
-  if (this->pellet_quantity_used_sensor_ != nullptr)
-    this->pellet_quantity_used_sensor_->publish_state(frame.word_at(1));
+void PalazzettiComponent::publish_pellet_quantity_used_raw_(const protocol::FumisFrame &frame) {
+  if (this->pellet_quantity_used_raw_sensor_ != nullptr)
+    this->pellet_quantity_used_raw_sensor_->publish_state(frame.word_at(1));
 }
 
 void PalazzettiComponent::commit_success_() {
@@ -340,7 +340,7 @@ TransactionKind PalazzettiComponent::next_after_power_() const {
 TransactionKind PalazzettiComponent::next_after_fans_() const {
   if (this->has_dpress_subscribers_())
     return TransactionKind::TRANSACTION_READ_DPRESS_TARGET;
-  return this->has_pellet_quantity_used_subscribers_() ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
+  return this->has_pellet_quantity_used_raw_subscribers_() ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
                                                         : TransactionKind::TRANSACTION_NONE;
 }
 
@@ -367,8 +367,8 @@ bool PalazzettiComponent::has_dpress_subscribers_() const {
   return this->dpress_target_sensor_ != nullptr || this->dpress_actual_sensor_ != nullptr;
 }
 
-bool PalazzettiComponent::has_pellet_quantity_used_subscribers_() const {
-  return this->pellet_quantity_used_sensor_ != nullptr;
+bool PalazzettiComponent::has_pellet_quantity_used_raw_subscribers_() const {
+  return this->pellet_quantity_used_raw_sensor_ != nullptr;
 }
 
 void PalazzettiComponent::publish_connection_(bool connected) {

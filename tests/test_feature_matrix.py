@@ -36,3 +36,13 @@ def test_differential_pressure_preserves_signed_actual_word() -> None:
     source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     assert "dpress_target_sensor_->publish_state(frame.word_at(1))" in source
     assert "dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)))" in source
+
+
+def test_pellet_counter_stays_an_unsigned_raw_word() -> None:
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    header = (ROOT / "components" / "palazzetti" / "palazzetti.h").read_text()
+    schema = (ROOT / "components" / "palazzetti" / "sensor.py").read_text()
+    assert "PELLET_QUANTITY_USED_ADDRESS = 0x2002" in header
+    assert "pellet_quantity_used_raw_sensor_->publish_state(frame.word_at(1))" in source
+    assert '"pellet_quantity_used_raw"' in schema
+    assert "total_increasing" not in schema

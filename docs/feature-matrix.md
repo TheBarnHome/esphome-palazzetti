@@ -26,7 +26,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getStaticData(StaticData&)` | model/config/capabilities/limits | Initialization | Confirm actual capability only | Diagnostics/capability resolver | Planned |
 | `getModelVersion(ModelVersionData&)` | MOD/VER/CORE/FW date | Controller response | Read-only diagnostic | Text sensors + diagnostic refresh button | Partial: `identity` reads raw MOD/VER/CORE over two poll-gated frames once per boot; the read-only refresh button schedules another discovery; FW date remains unimplemented and no hardware evidence exists |
 | `getSN(char (*)[28])` | serial number | Controller response | Upstream checksum logic is suspect; independently validate | Diagnostic text | Planned |
-| `getPelletQtUsed(uint16_t *)` | pellet counter | `0x2002` unsigned word | Unit/meaning not established | Raw diagnostic only | Partial: `pellet_quantity_used`; no mass/energy conversion or total-increasing claim; pending hardware observation |
+| `getPelletQtUsed(uint16_t *)` | pellet counter | `0x2002` unsigned word | Unit/meaning not established | Raw diagnostic only | Partial: `pellet_quantity_used_raw`; no mass/energy conversion or total-increasing claim; pending hardware observation |
 | `getParameter(uint8_t,uint8_t *)` | one public parameter | `0..0x69` | Read-only maintenance; model meaning required | Compile-gated diagnostic | Deferred |
 | `getAllParameters(uint8_t (*)[0x6A])` | all public parameters | destination non-null | Read-only; no arbitrary remote dump by default | Local maintenance export | Deferred |
 | `getHiddenParameter(uint8_t,uint16_t *)` | one hidden parameter | `0..0x6e` | Read-only maintenance; unknown semantics | Compile-gated diagnostic | Deferred |
