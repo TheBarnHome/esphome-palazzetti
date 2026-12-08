@@ -16,6 +16,16 @@ DOMAIN = "palazzetti"
 
 CONF_CONTROL_ENABLED = "control_enabled"
 
+
+def validate_control_enabled(value: bool) -> bool:
+    """Reject a configuration that could imply unsupported appliance control."""
+    if value:
+        raise cv.Invalid(
+            "palazzetti control_enabled is not available: no capability-gated, non-replaying command path exists"
+        )
+    return value
+
+
 palazzetti_ns = cg.esphome_ns.namespace(DOMAIN)
 PalazzettiComponent = palazzetti_ns.class_("PalazzettiComponent", cg.PollingComponent, uart.UARTDevice)
 
@@ -24,7 +34,7 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(PalazzettiComponent),
             cv.Optional(CONF_UPDATE_INTERVAL, default="15s"): cv.positive_time_period_seconds,
-            cv.Optional(CONF_CONTROL_ENABLED, default=False): cv.boolean,
+            cv.Optional(CONF_CONTROL_ENABLED, default=False): cv.All(cv.boolean, validate_control_enabled),
         }
     )
     .extend(cv.polling_component_schema("15s"))
