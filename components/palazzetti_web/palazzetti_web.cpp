@@ -5,6 +5,7 @@
 #include <cstdlib>
 
 #include "esphome/core/application.h"
+#include "esphome/core/progmem.h"
 
 namespace esphome::palazzetti_web {
 
@@ -112,9 +113,7 @@ void PalazzettiWeb::handle_control_(AsyncWebServerRequest *request) {
 }
 
 void PalazzettiWeb::send_page_(AsyncWebServerRequest *request) {
-  auto *stream = request->beginResponseStream("text/html; charset=utf-8");
-  stream->print(this->french_ ? ESPHOME_F("<!doctype html><html lang='fr'>") : ESPHOME_F("<!doctype html><html lang='en'>"));
-  stream->print(ESPHOME_F(R"HTML(<head><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='theme-color' content='#101827'>
+  static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang='fr'><head><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='theme-color' content='#101827'>
 <title>Palazzetti · Hydro 16</title><style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#151f30;--line:#ffffff16;--muted:#93a4ba;--text:#f4f7fb;--accent:#ff9b55;--green:#47d7a1;--red:#ff6677}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263650 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
@@ -135,8 +134,12 @@ let cache=null;
 async function refresh(){try{let r=await fetch('/palazzetti/state',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);let d=await r.json();cache=d;q('dot').className='dot'+(d.fresh?' online':'');q('comm').textContent=d.fresh?'Connecté · données à jour':(d.connected?'Données périmées':'Hors ligne');q('target').textContent=d.setpoint??'—';q('t1').textContent=d.temperatures&&d.temperatures.length?Number(d.temperatures[0]).toFixed(1)+' °C':'—';q('power').textContent=d.power===null?'—':'Niveau '+d.power;q('rpm').textContent=d.fan1rpm===null?'—':d.fan1rpm+' rpm';q('pellets').textContent=d.pelletKg===null?'— kg':Number(d.pelletKg).toLocaleString('fr-FR')+' kg';q('rawStatus').textContent=d.status??'—';q('identity').textContent=d.model===null?'—':d.model+' / '+d.version+' / '+d.core;q('ui').textContent=d.uiConfig??'—';q('age').textContent=d.fresh?'OK':'À vérifier';q('commandState').textContent=!d.controlsEnabled?'Commandes désactivées dans la configuration':(({queued:'Commande en attente',confirmed:'Commande confirmée',uncertain:'Résultat incertain — vérifier le poêle',rejected:'Commande refusée'})[d.commandResult]||'');let states={'0x0000':'Arrêté','0x0001':'Arrêt chrono','0x0002':'Test feu','0x0003':'Montée en température','0x0004':'Allumage','0x0005':'Test allumage','0x0006':'En fonctionnement','0x0007':'Modulation','0x0008':'Limite fumées','0x0009':'Veille éco','0x000A':'Extinction','0x000B':'Nettoyage','0x000C':'Refroidissement','0x0011':'Maintien du feu','0x00EF':'Alarme porte','0x00F0':'Erreur feu','0x00F1':'Alarme cheminée','0x00F3':'Erreur grille','0x00F4':'Alarme NTC2','0x00F5':'Alarme NTC3','0x00F6':'Alarme TC2','0x00F7':'Alarme porte','0x00F8':'Alarme pression','0x00F9':'Alarme NTC1','0x00FA':'Alarme TC1','0x00FC':'Alarme gaz','0x00FD':'Plus de granulés','0x00FE':'Erreur configuration'};q('state').textContent=states[d.status]||'État contrôleur';q('stateSub').textContent=d.fresh?'Poêle · état confirmé':'État conservé · données périmées';[...powerBox.children].forEach((b,i)=>{b.classList.toggle('active',d.power===i+1);b.disabled=!d.fresh||!d.controlsEnabled||d.power===null});[...fanBox.children].forEach((b,i)=>{b.classList.toggle('active',d.roomFan===i);b.disabled=!d.fresh||!d.controlsEnabled||d.roomFan===null});q('plus').disabled=!d.fresh||!d.controlsEnabled||d.setpoint===null||d.setpoint>=80;q('minus').disabled=!d.fresh||!d.controlsEnabled||d.setpoint===null||d.setpoint<=30;q('start').disabled=!d.fresh||!d.controlsEnabled||d.status===null;q('stop').disabled=!d.fresh||!d.controlsEnabled||d.status===null;q('temps').innerHTML=(d.temperatures||[]).map((v,i)=>'<div class=temp>T'+(i+1)+' <b>'+v.toFixed(1)+' °C</b></div>').join('');}catch(e){q('comm').textContent='Dashboard indisponible';q('dot').className='dot';q('message').textContent='Lecture impossible — réessayer après reconnexion.';q('message').className='notice error'}}
 async function send(action,value){if(!cache||!cache.fresh){q('message').textContent='Commande bloquée : données poêle périmées.';q('message').className='notice error';return}let body=new URLSearchParams({action});if(value!==undefined)body.set('value',value);q('message').textContent='Envoi…';q('message').className='notice';try{let r=await fetch('/palazzetti/control?'+body.toString(),{method:'POST'});if(!r.ok)throw Error('HTTP '+r.status);q('message').textContent='Demande mise en file — attente du retour contrôleur…';setTimeout(refresh,1200)}catch(e){q('message').textContent='Commande refusée ou non envoyée.';q('message').className='notice error'}}
 q('minus').onclick=()=>{if(cache)send('setpoint',Math.max(30,cache.setpoint-1))};q('plus').onclick=()=>{if(cache)send('setpoint',Math.min(80,cache.setpoint+1))};q('start').onclick=()=>{if(confirm('Démarrer le poêle maintenant ?'))send('start')};q('stop').onclick=()=>{if(confirm('Arrêter le poêle ? Le contrôleur effectuera son cycle normal d’extinction.'))send('stop')};refresh();setInterval(refresh,5000);
-</script></main></body></html>)HTML"));
-  request->send(stream);
+</script></main></body></html>)HTML";
+#ifdef USE_ESP8266
+  request->send_P(200, ESPHOME_F("text/html; charset=utf-8"), PAGE);
+#else
+  request->send(200, ESPHOME_F("text/html; charset=utf-8"), PAGE);
+#endif
 }
 
 void PalazzettiWeb::send_state_(AsyncWebServerRequest *request) {
