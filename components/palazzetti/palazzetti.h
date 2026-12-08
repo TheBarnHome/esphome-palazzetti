@@ -31,6 +31,8 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_SETPOINT_CANDIDATE_1C54,
   TRANSACTION_READ_UI_CONFIG,
   TRANSACTION_READ_ROOM_FAN_CANDIDATE,
+  TRANSACTION_WRITE_ROOM_FAN,
+  TRANSACTION_READ_ROOM_FAN_CONFIRM,
   TRANSACTION_WRITE_SETPOINT,
   TRANSACTION_READ_SETPOINT_CONFIRM,
   TRANSACTION_WRITE_POWER,
@@ -194,6 +196,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint8_t pending_room_fan_{0};
   bool pending_power_confirmation_{false};
   bool pending_setpoint_confirmation_{false};
+  bool pending_room_fan_confirmation_{false};
   uint8_t ui_config_{0};
   bool has_ui_config_{false};
   command::Arbiter command_arbiter_{};

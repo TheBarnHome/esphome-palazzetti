@@ -105,6 +105,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
   switch (this->active_transaction_) {
     case TransactionKind::TRANSACTION_WRITE_POWER:
     case TransactionKind::TRANSACTION_WRITE_SETPOINT:
+    case TransactionKind::TRANSACTION_WRITE_ROOM_FAN:
       // A write has no reliable Fumis response; confirmation uses the next read.
       return;
     case TransactionKind::TRANSACTION_READ_STATUS:
@@ -171,6 +172,19 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
         this->publish_command_result_("uncertain");
       }
       this->pending_setpoint_confirmation_ = false;
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_ROOM_FAN_CONFIRM:
+      if (frame.bytes[1] == this->pending_room_fan_) {
+        ESP_LOGI(TAG, "Fumis room fan command confirmed: read-back %u", frame.bytes[1]);
+        this->publish_command_result_("confirmed");
+      } else {
+        ESP_LOGW(TAG, "Fumis room fan delivery uncertain: read-back %u, expected %u", frame.bytes[1], this->pending_room_fan_);
+        this->publish_command_result_("uncertain");
+      }
+      this->pending_room_fan_confirmation_ = false;
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -304,6 +318,23 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     }
+    case TransactionKind::TRANSACTION_READ_ROOM_FAN_CONFIRM:
+      address = ROOM_FAN_CANDIDATE_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_WRITE_ROOM_FAN: {
+      this->request_frame_ = protocol::FumisFrame::write(ROOM_FAN_CANDIDATE_ADDRESS, this->pending_room_fan_);
+      this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+      const auto flush_result = this->flush();
+      if (flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS &&
+          flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS) {
+        this->fail_transaction_("room fan write flush failure", now);
+        return;
+      }
+      ESP_LOGI(TAG, "Fumis room fan write dispatched: requested %u; awaiting read-back", this->pending_room_fan_);
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_ROOM_FAN_CONFIRM;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
       break;
@@ -371,11 +402,15 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
     this->pending_setpoint_ = request->value;
     this->pending_setpoint_confirmation_ = true;
     this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_SETPOINT;
+  } else if (request->kind == command::Kind::SET_ROOM_FAN) {
+    this->pending_room_fan_ = request->value;
+    this->pending_room_fan_confirmation_ = true;
+    this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_ROOM_FAN;
   }
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
-  if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_)
+  if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_ || this->pending_room_fan_confirmation_)
     this->publish_command_result_("uncertain");
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
