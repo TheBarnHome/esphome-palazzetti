@@ -18,6 +18,22 @@ void PalazzettiComponent::request_identity_refresh() {
     this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
 }
 
+command::Rejection PalazzettiComponent::request_start(uint32_t expires_at) {
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::START, 0, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED)
+    this->publish_command_result_("rejected");
+  return rejection;
+}
+
+command::Rejection PalazzettiComponent::request_stop(uint32_t expires_at) {
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::STOP, 0, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED)
+    this->publish_command_result_("rejected");
+  return rejection;
+}
+
 command::Rejection PalazzettiComponent::request_clock_sync(uint32_t expires_at) {
   if (this->time_ == nullptr) {
     this->publish_command_result_("rejected");
@@ -134,8 +150,23 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_WRITE_SETPOINT:
     case TransactionKind::TRANSACTION_WRITE_ROOM_FAN:
     case TransactionKind::TRANSACTION_WRITE_DATE_TIME:
+    case TransactionKind::TRANSACTION_WRITE_START:
+    case TransactionKind::TRANSACTION_WRITE_STOP:
       // A write has no reliable Fumis response; confirmation uses the next read.
       return;
+    case TransactionKind::TRANSACTION_READ_STATUS_CONFIRM: {
+      const uint16_t status = frame.word_at(1);
+      this->last_status_ = status;
+      this->publish_status_(status);
+      const bool changed = status != this->pending_status_before_;
+      this->publish_command_result_(changed ? "confirmed" : "uncertain");
+      ESP_LOGI(TAG, "Fumis start/stop command %s: status 0x%04X", changed ? "confirmed" : "delivery uncertain", status);
+      this->pending_start_stop_confirmation_ = false;
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
@@ -386,6 +417,26 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     }
+    case TransactionKind::TRANSACTION_READ_STATUS_CONFIRM:
+      address = STATUS_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_WRITE_START:
+    case TransactionKind::TRANSACTION_WRITE_STOP: {
+      const uint8_t value = this->active_transaction_ == TransactionKind::TRANSACTION_WRITE_START ? 0x02 : 0x01;
+      this->request_frame_ = protocol::FumisFrame::write(START_STOP_ADDRESS, value);
+      this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+      const auto flush_result = this->flush();
+      if (flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS &&
+          flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS) {
+        this->fail_transaction_("start/stop write flush failure", now);
+        return;
+      }
+      ESP_LOGI(TAG, "Fumis start/stop write dispatched; awaiting status read-back");
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS_CONFIRM;
+      this->next_request_at_ = now + CLOCK_CONFIRM_SETTLE_MS;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_DATE_TIME_CONFIRM:
       address = DATE_TIME_ADDRESS;
       break;
@@ -485,12 +536,17 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
   } else if (request->kind == command::Kind::SYNC_CLOCK) {
     this->pending_clock_confirmation_ = true;
     this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_DATE_TIME;
+  } else if (request->kind == command::Kind::START || request->kind == command::Kind::STOP) {
+    this->pending_status_before_ = this->last_status_;
+    this->pending_start_stop_confirmation_ = true;
+    this->active_transaction_ = request->kind == command::Kind::START ? TransactionKind::TRANSACTION_WRITE_START
+                                                                         : TransactionKind::TRANSACTION_WRITE_STOP;
   }
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
   if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_ || this->pending_room_fan_confirmation_ ||
-      this->pending_clock_confirmation_)
+      this->pending_clock_confirmation_ || this->pending_start_stop_confirmation_)
     this->publish_command_result_("uncertain");
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;

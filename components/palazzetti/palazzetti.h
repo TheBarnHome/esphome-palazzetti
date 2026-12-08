@@ -36,6 +36,9 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_UI_CONFIG,
   TRANSACTION_READ_ROOM_FAN_CANDIDATE,
   TRANSACTION_READ_CHRONO_STATUS,
+  TRANSACTION_WRITE_START,
+  TRANSACTION_WRITE_STOP,
+  TRANSACTION_READ_STATUS_CONFIRM,
   TRANSACTION_WRITE_ROOM_FAN,
   TRANSACTION_READ_ROOM_FAN_CONFIRM,
   TRANSACTION_WRITE_DATE_TIME,
@@ -78,6 +81,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   command::Rejection request_setpoint(uint8_t value, uint32_t expires_at);
   command::Rejection request_room_fan(uint8_t value, uint32_t expires_at);
   command::Rejection request_clock_sync(uint32_t expires_at);
+  command::Rejection request_start(uint32_t expires_at);
+  command::Rejection request_stop(uint32_t expires_at);
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }
@@ -141,6 +146,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t UI_CONFIG_ADDRESS = 0x1C4C;
   static constexpr uint16_t ROOM_FAN_CANDIDATE_ADDRESS = 0x2036;
   static constexpr uint16_t CHRONO_STATUS_ADDRESS = 0x207E;
+  static constexpr uint16_t START_STOP_ADDRESS = 0x2044;
   // Exact identity observed on the only reviewed Hydro 16 target. New models
   // remain control-disabled until their command semantics are independently proven.
   static constexpr uint16_t POWER_CAPABLE_MODEL = 18;
@@ -213,6 +219,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool pending_setpoint_confirmation_{false};
   bool pending_room_fan_confirmation_{false};
   bool pending_clock_confirmation_{false};
+  bool pending_start_stop_confirmation_{false};
+  uint16_t pending_status_before_{0};
   uint8_t ui_config_{0};
   bool has_ui_config_{false};
   command::Arbiter command_arbiter_{};
