@@ -20,9 +20,7 @@ PowerControlNumber = palazzetti_ns.class_("PowerControlNumber", number.Number)
 CONFIG_SCHEMA = cv.Schema(
     {
         cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
-        cv.Optional(CONF_POWER_CONTROL): number.number_schema(
-            PowerControlNumber, min_value=1, max_value=5, step=1
-        ),
+        cv.Optional(CONF_POWER_CONTROL): number.number_schema(PowerControlNumber),
     }
 )
 
