@@ -38,6 +38,12 @@ def test_differential_pressure_preserves_signed_actual_word() -> None:
     assert "dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)))" in source
 
 
+def test_power_write_accepts_esp8266_assumed_uart_flush() -> None:
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    assert "UART_FLUSH_RESULT_ASSUMED_SUCCESS" in source
+    assert "power write flush failure" in source
+
+
 def test_pellet_counter_stays_an_unsigned_raw_word() -> None:
     source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     header = (ROOT / "components" / "palazzetti" / "palazzetti.h").read_text()

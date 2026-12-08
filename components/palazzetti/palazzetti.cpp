@@ -190,10 +190,12 @@ void PalazzettiComponent::start_read_(uint32_t now) {
     case TransactionKind::TRANSACTION_READ_POWER_CONFIRM:
       address = POWER_ADDRESS;
       break;
-    case TransactionKind::TRANSACTION_WRITE_POWER:
+    case TransactionKind::TRANSACTION_WRITE_POWER: {
       this->request_frame_ = protocol::FumisFrame::write(POWER_ADDRESS, this->pending_power_);
       this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
-      if (this->flush() != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS) {
+      const auto flush_result = this->flush();
+      if (flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS &&
+          flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS) {
         this->fail_transaction_("power write flush failure", now);
         return;
       }
@@ -202,6 +204,7 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_POWER_CONFIRM;
       this->link_state_ = LinkState::LINK_IDLE;
       return;
+    }
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
       break;
