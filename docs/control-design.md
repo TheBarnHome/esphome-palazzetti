@@ -33,4 +33,4 @@ Every control path is statically restricted to the exact controller identity obs
 
 ## Pellet counter
 
-`pellet_quantity_used_raw` is a read-only unsigned word from `0x2002`. It is not a kilogram value, energy measurement, or `total_increasing` statistic. Field observation must establish unit, resolution, reset/refill behaviour, and wrap behaviour before a semantic consumption entity can be considered.
+`pellet_quantity_used_raw` is a read-only unsigned counter from `0x2002`. Historical-data cross-check on the deployed Hydro established that it is directly kilograms; it is therefore exposed as a `kg` `total_increasing` sensor. It remains read-only: refill/reset/wrap behaviour must still be observed, and no write/reset control is exposed.

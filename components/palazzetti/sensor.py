@@ -46,7 +46,11 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_DPRESS_TARGET): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_DPRESS_ACTUAL): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_PELLET_QUANTITY_USED): sensor.sensor_schema(
-            accuracy_decimals=0, entity_category="diagnostic", icon="mdi:counter"
+            unit_of_measurement="kg",
+            device_class="weight",
+            state_class="total_increasing",
+            accuracy_decimals=0,
+            icon="mdi:counter",
         ),
         cv.Optional(CONF_SETPOINT_CANDIDATE_1C33): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_SETPOINT_CANDIDATE_1C54): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),

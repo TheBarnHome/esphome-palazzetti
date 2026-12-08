@@ -38,7 +38,9 @@ def test_climate_reuses_only_gated_native_commands() -> None:
     assert "write" not in source.lower()
 
 
-def test_pellet_counter_is_not_claimed_as_a_semantic_total() -> None:
+def test_pellet_counter_is_a_verified_read_only_kg_total() -> None:
     design = (ROOT / "docs" / "control-design.md").read_text()
-    assert "not a kilogram value" in design
-    assert "total_increasing" in design
+    source = (ROOT / "components" / "palazzetti" / "sensor.py").read_text()
+    assert "directly kilograms" in design
+    assert 'unit_of_measurement="kg"' in source
+    assert 'state_class="total_increasing"' in source
