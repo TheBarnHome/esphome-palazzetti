@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import uart
+from esphome.components import time, uart
 from esphome.const import CONF_ID, CONF_UPDATE_INTERVAL
 from esphome.types import ConfigType
 
@@ -15,6 +15,7 @@ MULTI_CONF = True
 DOMAIN = "palazzetti"
 
 CONF_CONTROL_ENABLED = "control_enabled"
+CONF_TIME_ID = "time_id"
 
 palazzetti_ns = cg.esphome_ns.namespace(DOMAIN)
 PalazzettiComponent = palazzetti_ns.class_("PalazzettiComponent", cg.PollingComponent, uart.UARTDevice)
@@ -25,6 +26,7 @@ CONFIG_SCHEMA = cv.All(
             cv.GenerateID(): cv.declare_id(PalazzettiComponent),
             cv.Optional(CONF_UPDATE_INTERVAL, default="15s"): cv.positive_time_period_seconds,
             cv.Optional(CONF_CONTROL_ENABLED, default=False): cv.boolean,
+            cv.Optional(CONF_TIME_ID): cv.use_id(time.RealTimeClock),
         }
     )
     .extend(cv.polling_component_schema("15s"))
@@ -50,3 +52,5 @@ async def to_code(config: ConfigType) -> None:
     await cg.register_component(var, config)
     await uart.register_uart_device(var, config)
     cg.add(var.set_control_enabled(config[CONF_CONTROL_ENABLED]))
+    if time_id := config.get(CONF_TIME_ID):
+        cg.add(var.set_time(time_id))

@@ -12,6 +12,10 @@
 #include "command_arbiter.h"
 #include "fumis_frame.h"
 
+namespace esphome::time {
+class RealTimeClock;
+}
+
 namespace esphome::palazzetti {
 
 enum class TransactionKind : uint8_t {
@@ -65,6 +69,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void dump_config() override;
 
   void set_control_enabled(bool control_enabled) { this->control_enabled_ = control_enabled; }
+  void set_time(time::RealTimeClock *time) { this->time_ = time; }
   void request_identity_refresh();
   command::Rejection request_power(uint8_t value, uint32_t expires_at);
   command::Rejection request_setpoint(uint8_t value, uint32_t expires_at);
@@ -205,6 +210,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   LinkState link_state_{LinkState::LINK_IDLE};
   LoopbackMode loopback_mode_{LoopbackMode::LOOPBACK_UNKNOWN};
   bool control_enabled_{false};
+  time::RealTimeClock *time_{nullptr};
   bool connected_{false};
   bool has_status_{false};
   bool has_temperatures_{false};
