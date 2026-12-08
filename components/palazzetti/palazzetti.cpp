@@ -290,7 +290,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->publish_dpress_actual_(frame);
       this->active_transaction_ = this->has_pellet_quantity_used_raw_subscribers_()
                                       ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
-                                      : TransactionKind::TRANSACTION_NONE;
+                                      : this->next_auxiliary_read_(0);
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
@@ -340,17 +340,31 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
         this->room_fan_control_number_->publish_state(frame.bytes[1]);
       this->active_transaction_ = this->chrono_status_raw_sensor_ != nullptr
                                       ? TransactionKind::TRANSACTION_READ_CHRONO_STATUS
-                                      : TransactionKind::TRANSACTION_NONE;
+                                      : this->next_auxiliary_read_(0);
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
     case TransactionKind::TRANSACTION_READ_CHRONO_STATUS:
       if (this->chrono_status_raw_sensor_ != nullptr)
         this->chrono_status_raw_sensor_->publish_state(frame.bytes[1]);
-      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->active_transaction_ = this->next_auxiliary_read_(0);
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
+    case TransactionKind::TRANSACTION_READ_AUX_2066:
+    case TransactionKind::TRANSACTION_READ_AUX_206E:
+    case TransactionKind::TRANSACTION_READ_AUX_2076:
+    case TransactionKind::TRANSACTION_READ_AUX_2082:
+    case TransactionKind::TRANSACTION_READ_AUX_203C: {
+      const uint8_t index = static_cast<uint8_t>(this->active_transaction_) -
+                            static_cast<uint8_t>(TransactionKind::TRANSACTION_READ_AUX_2066);
+      if (this->aux_raw_sensors_[index] != nullptr)
+        this->aux_raw_sensors_[index]->publish_state(frame.word_at(1));
+      this->active_transaction_ = this->next_auxiliary_read_(index + 1);
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    }
     case TransactionKind::TRANSACTION_NONE:
       return;
   }
@@ -503,6 +517,16 @@ void PalazzettiComponent::start_read_(uint32_t now) {
     case TransactionKind::TRANSACTION_READ_CHRONO_STATUS:
       address = CHRONO_STATUS_ADDRESS;
       break;
+    case TransactionKind::TRANSACTION_READ_AUX_2066:
+    case TransactionKind::TRANSACTION_READ_AUX_206E:
+    case TransactionKind::TRANSACTION_READ_AUX_2076:
+    case TransactionKind::TRANSACTION_READ_AUX_2082:
+    case TransactionKind::TRANSACTION_READ_AUX_203C: {
+      const uint8_t index = static_cast<uint8_t>(this->active_transaction_) -
+                            static_cast<uint8_t>(TransactionKind::TRANSACTION_READ_AUX_2066);
+      address = AUX_READ_ADDRESSES[index];
+      break;
+    }
     case TransactionKind::TRANSACTION_NONE:
       return;
   }
@@ -717,8 +741,18 @@ TransactionKind PalazzettiComponent::next_after_power_() const {
 TransactionKind PalazzettiComponent::next_after_fans_() const {
   if (this->has_dpress_subscribers_())
     return TransactionKind::TRANSACTION_READ_DPRESS_TARGET;
+  if (this->has_pellet_quantity_used_raw_subscribers_())
+    return TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED;
   return this->has_pellet_quantity_used_raw_subscribers_() ? TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED
                                                         : TransactionKind::TRANSACTION_NONE;
+}
+
+TransactionKind PalazzettiComponent::next_auxiliary_read_(uint8_t after) const {
+  for (uint8_t index = after; index < this->aux_raw_sensors_.size(); index++) {
+    if (this->aux_raw_sensors_[index] != nullptr)
+      return static_cast<TransactionKind>(static_cast<uint8_t>(TransactionKind::TRANSACTION_READ_AUX_2066) + index);
+  }
+  return TransactionKind::TRANSACTION_NONE;
 }
 
 bool PalazzettiComponent::has_identity_subscribers_() const {

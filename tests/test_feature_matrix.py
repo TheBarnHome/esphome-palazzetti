@@ -21,9 +21,23 @@ def test_all_public_mutating_methods_are_accounted_for() -> None:
         assert method in MATRIX
 
 
-def test_feature_matrix_never_claims_hardware_validation() -> None:
-    assert "Hardware tested | Not tested" in (ROOT / "README.md").read_text()
+def test_readme_separates_hydro_evidence_from_untested_registers() -> None:
+    readme = (ROOT / "README.md").read_text()
+    assert "Hardware tested | One Hydro 16 only" in readme
+    assert "not hardware tested" in readme
+    assert "0x203C" in readme
     assert "not protocol/electrical/hardware validation" in (ROOT / "PROGRESS.md").read_text()
+
+
+def test_auxiliary_registers_are_read_only_diagnostics() -> None:
+    header = (ROOT / "components" / "palazzetti" / "palazzetti.h").read_text()
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    readme = (ROOT / "README.md").read_text()
+    for address in ("0x2066", "0x206E", "0x2076", "0x2082", "0x203C"):
+        assert address in header
+        assert address in readme
+    assert "TRANSACTION_READ_AUX_" in source
+    assert "not hardware tested" in readme
 
 
 def test_identity_discovery_remains_one_shot_per_boot() -> None:

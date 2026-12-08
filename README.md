@@ -6,16 +6,16 @@ An open-source ESPHome external component for Fumis-controller stoves (including
 
 ## Current state
 
-The current implementation is a **read-only transport foundation**. It validates a 38400 8N1 UART, parses checksum-protected Fumis frames without busy-waiting, sends read transactions only after a stove poll, has bounded response/backoff timers, and exposes confirmed diagnostic telemetry. It has **no production control action** and no automatic start/replay. An optional, authenticated-when-configured **read-only** embedded dashboard is available at `/palazzetti`; it has no command endpoint.
+This is **pre-alpha**. It now includes model-gated native controls, Climate facade, read-only telemetry and decoded controller Status. Transactions are bounded, scheduled after a stove poll, and never replayed after uncertain delivery. Do not treat untested entity paths as safe or production-ready. Hardware results below apply only to one Palazzetti Hydro 16 (model-specific identity/profile gate); all newly added raw counters/IO registers and any feature explicitly labelled untested remain unverified.
 
 | Validation level | Status |
 | --- | --- |
-| Implemented | Non-blocking read-only telemetry and read-only dashboard foundation |
-| Unit tested | Host C++ frame/parser test plus Python fixture and transport-state policy tests; see test scope |
+| Implemented | Non-blocking Fumis transport; guarded Power, setpoint, room-fan command, Start/Stop, clock sync; Climate facade; raw diagnostics |
+| Unit tested | Host C++ frame/parser and command arbiter plus Python contract/simulator tests; see test scope |
 | Firmware compiled | ESP8266 Arduino, ESP32 Arduino and ESP32 ESP-IDF; see build report |
-| Hardware tested | Not tested |
+| Hardware tested | One Hydro 16 only: Power 5→4, setpoint 60→59 and 59→60, room-fan register 0→1, Start, Stop, clock sync, Status decoding and pellet counter correlation. No other model or unlisted register/function has been tested. |
 
-See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), [control-design.md](docs/control-design.md), the unexecuted [hardware-validation protocol](docs/hardware-validation.md), the [WPalaControl ESP8266 migration procedure](docs/wpalacontrol-migration.md), [test scope](docs/testing.md), CI, and the audited [feature matrix](docs/feature-matrix.md).
+The raw counters at `0x2066`, `0x206E`, `0x2076`, `0x2082`, and raw IO word `0x203C` are **not hardware tested**; they have no interpreted units or semantics and are diagnostic only. Chrono schedule writes, F3/F4 controls, Silent mode, public/hidden parameter writes, and generic memory writes are not exposed. See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), [control-design.md](docs/control-design.md), hardware-validation evidence, the [WPalaControl ESP8266 migration procedure](docs/wpalacontrol-migration.md), [test scope](docs/testing.md), CI, and [feature matrix](docs/feature-matrix.md).
 
 ## Installation for development only
 
