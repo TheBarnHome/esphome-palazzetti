@@ -161,6 +161,25 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
       this->publish_pellet_quantity_used_raw_(frame);
+      this->active_transaction_ = this->setpoint_candidate_1c33_raw_sensor_ != nullptr
+                                      ? TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C33
+                                      : (this->setpoint_candidate_1c54_raw_sensor_ != nullptr
+                                             ? TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54
+                                             : TransactionKind::TRANSACTION_NONE);
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C33:
+      if (this->setpoint_candidate_1c33_raw_sensor_ != nullptr)
+        this->setpoint_candidate_1c33_raw_sensor_->publish_state(frame.bytes[1]);
+      this->active_transaction_ = this->setpoint_candidate_1c54_raw_sensor_ != nullptr
+                                      ? TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54
+                                      : TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54:
+      if (this->setpoint_candidate_1c54_raw_sensor_ != nullptr)
+        this->setpoint_candidate_1c54_raw_sensor_->publish_state(frame.bytes[1]);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -225,6 +244,12 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_PELLET_QUANTITY_USED:
       address = PELLET_QUANTITY_USED_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C33:
+      address = SETPOINT_CANDIDATE_1C33_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CANDIDATE_1C54:
+      address = SETPOINT_CANDIDATE_1C54_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_NONE:
       return;
