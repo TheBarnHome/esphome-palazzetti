@@ -1,0 +1,19 @@
+"""Keep the published future-control contract stricter than upstream retries."""
+
+from pathlib import Path
+
+
+ROOT = Path(__file__).parents[1]
+
+
+def test_control_design_prohibits_replay_and_optimistic_state() -> None:
+    design = (ROOT / "docs" / "control-design.md").read_text()
+    assert "never replay an uncertain delivery" in design
+    assert "never optimistic state" in design
+    assert "control_enabled: false" in design
+
+
+def test_pellet_counter_is_not_claimed_as_a_semantic_total() -> None:
+    design = (ROOT / "docs" / "control-design.md").read_text()
+    assert "not a kilogram value" in design
+    assert "total_increasing" in design

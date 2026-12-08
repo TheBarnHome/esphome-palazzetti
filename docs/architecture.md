@@ -10,6 +10,8 @@
 6. **ESPHome entities/actions** — thin adapters to cache and arbiter; no optimistic state.
 7. **Optional `palazzetti_web`** — presentation/API layer only. It must use the arbiter and cache, never UART or protocol calls.
 
+The detailed command evidence gates are in [control-design.md](control-design.md).
+
 ## Verified transport facts
 
 The audited library identifies Fumis as a 38400 8N1 half-duplex bus where the stove is master. A valid frame is 11 bytes: type byte, eight data bytes, an unused byte, and the modulo-256 sum of bytes 0–9. The stove sends a poll (`0x00`); one request may be sent afterwards. Read requests and read responses use `0x02`; write uses `0x01`; date/time uses `0x06`. Display traffic shares the bus and must be ignored unless a transaction expects a response.
