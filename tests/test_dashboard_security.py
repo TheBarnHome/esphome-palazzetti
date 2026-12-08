@@ -20,6 +20,14 @@ def test_dashboard_authentication_is_optional_but_origin_guard_remains() -> None
     assert "base_->add_handler(this)" in SOURCE
 
 
+def test_custom_dashboard_owns_root_and_keeps_legacy_alias() -> None:
+    assert 'static constexpr char ROOT_PATH[] = "/";' in SOURCE
+    assert 'static constexpr char DASHBOARD_PATH[] = "/palazzetti";' in SOURCE
+    assert "this->is_path_(request, ROOT_PATH)" in SOURCE
+    assert "this->is_path_(request, DASHBOARD_PATH)" in SOURCE
+    assert "setup_priority::WIFI - 0.5f" in (ROOT / "components" / "palazzetti_web" / "palazzetti_web.h").read_text()
+
+
 def test_dashboard_emits_status_as_valid_json_string() -> None:
     assert 'stream->print(ESPHOME_F("\\\""));' in SOURCE
     assert 'stream->print(ESPHOME_F("null"));' in SOURCE

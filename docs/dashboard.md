@@ -1,6 +1,6 @@
 # Embedded dashboard
 
-`palazzetti_web` serves a self-contained, mobile-friendly local control page at `/palazzetti` and a cached state JSON document at `/palazzetti/state`. The UI presents the stove status, setpoint thermostat, power 1–5, room-fan level 0–7, start/normal-stop controls, identity, UI profile, fan RPM, and probes T1–T5. It has no CDN or remote asset dependency.
+`palazzetti_web` serves a self-contained, mobile-friendly local control page at `/`, replacing the normal ESPHome web-server landing page. `/palazzetti` remains an alias, and cached state JSON remains at `/palazzetti/state`. The UI presents the stove status, setpoint thermostat, power 1–5, room-fan level 0–7, start/normal-stop controls, identity, UI profile, fan RPM, and probes T1–T5. It has no CDN or remote asset dependency.
 
 The page polls state every five seconds, disables controls when the telemetry is stale or required values are missing, and never optimistically changes the displayed effective setting. A submitted request is shown as queued; only controller read-back updates the displayed setpoint/power/fan. Start and stop require a browser confirmation.
 

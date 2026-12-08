@@ -9,7 +9,8 @@
 
 namespace esphome::palazzetti_web {
 
-static constexpr char ROOT_PATH[] = "/palazzetti";
+static constexpr char ROOT_PATH[] = "/";
+static constexpr char DASHBOARD_PATH[] = "/palazzetti";
 static constexpr char STATE_PATH[] = "/palazzetti/state";
 static constexpr char CONTROL_PATH[] = "/palazzetti/control";
 
@@ -24,7 +25,8 @@ bool PalazzettiWeb::is_path_(AsyncWebServerRequest *request, const char *path) c
 
 bool PalazzettiWeb::canHandle(AsyncWebServerRequest *request) const {
   return (request->method() == HTTP_GET &&
-          (this->is_path_(request, ROOT_PATH) || this->is_path_(request, STATE_PATH))) ||
+          (this->is_path_(request, ROOT_PATH) || this->is_path_(request, DASHBOARD_PATH) ||
+           this->is_path_(request, STATE_PATH))) ||
          (request->method() == HTTP_POST && this->is_path_(request, CONTROL_PATH));
 }
 

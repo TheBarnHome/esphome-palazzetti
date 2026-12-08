@@ -25,7 +25,8 @@ class PalazzettiWeb final : public AsyncWebHandler, public Component {
   bool canHandle(AsyncWebServerRequest *request) const override;
   void handleRequest(AsyncWebServerRequest *request) override;
   void setup() override;
-  float get_setup_priority() const override { return setup_priority::WIFI - 1.0f; }
+  // Register before the built-in web_server handler so the dashboard owns `/`.
+  float get_setup_priority() const override { return setup_priority::WIFI - 0.5f; }
 
  protected:
   bool is_path_(AsyncWebServerRequest *request, const char *path) const;
