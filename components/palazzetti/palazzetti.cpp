@@ -170,6 +170,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->publish_command_result_(confirmed ? "confirmed" : "uncertain");
       ESP_LOGI(TAG, "Fumis start/stop command %s: status 0x%04X", confirmed ? "confirmed" : "delivery uncertain", status);
       this->pending_start_stop_confirmation_ = false;
+      this->pending_start_command_ = false;
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -563,6 +564,7 @@ void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
   this->pending_room_fan_confirmation_ = false;
   this->pending_clock_confirmation_ = false;
   this->pending_start_stop_confirmation_ = false;
+  this->pending_start_command_ = false;
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
   this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
