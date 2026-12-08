@@ -557,6 +557,12 @@ void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
   if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_ || this->pending_room_fan_confirmation_ ||
       this->pending_clock_confirmation_ || this->pending_start_stop_confirmation_)
     this->publish_command_result_("uncertain");
+  // Commands are terminal on transport failure: no replay and no stale pending result.
+  this->pending_power_confirmation_ = false;
+  this->pending_setpoint_confirmation_ = false;
+  this->pending_room_fan_confirmation_ = false;
+  this->pending_clock_confirmation_ = false;
+  this->pending_start_stop_confirmation_ = false;
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
   this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
