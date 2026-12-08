@@ -215,6 +215,15 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->has_ui_config_ = true;
       if (this->ui_config_raw_sensor_ != nullptr)
         this->ui_config_raw_sensor_->publish_state(frame.bytes[1]);
+      this->active_transaction_ = this->room_fan_candidate_raw_sensor_ != nullptr
+                                      ? TransactionKind::TRANSACTION_READ_ROOM_FAN_CANDIDATE
+                                      : TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_ROOM_FAN_CANDIDATE:
+      if (this->room_fan_candidate_raw_sensor_ != nullptr)
+        this->room_fan_candidate_raw_sensor_->publish_state(frame.bytes[1]);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -305,6 +314,9 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_UI_CONFIG:
       address = UI_CONFIG_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_ROOM_FAN_CANDIDATE:
+      address = ROOM_FAN_CANDIDATE_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_NONE:
       return;
