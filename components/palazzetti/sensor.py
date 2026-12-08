@@ -17,6 +17,8 @@ CONF_POWER = "power"
 CONF_FAN_1_VALUE = "fan_1_value"
 CONF_FAN_2_VALUE = "fan_2_value"
 CONF_FAN_1_RPM = "fan_1_rpm"
+CONF_DPRESS_TARGET = "dpress_target"
+CONF_DPRESS_ACTUAL = "dpress_actual"
 TEMPERATURE_KEYS = tuple(f"temperature_{index}" for index in range(1, 6))
 
 CONFIG_SCHEMA = cv.Schema(
@@ -35,6 +37,8 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_FAN_1_RPM): sensor.sensor_schema(
             unit_of_measurement="rpm", accuracy_decimals=0, entity_category="diagnostic", icon="mdi:fan"
         ),
+        cv.Optional(CONF_DPRESS_TARGET): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
+        cv.Optional(CONF_DPRESS_ACTUAL): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         **{
             cv.Optional(key): sensor.sensor_schema(kind=sensor.TEMPERATURE, entity_category="diagnostic")
             for key in TEMPERATURE_KEYS
@@ -60,6 +64,12 @@ async def to_code(config: ConfigType) -> None:
     if fan_1_rpm := config.get(CONF_FAN_1_RPM):
         entity = await sensor.new_sensor(fan_1_rpm)
         cg.add(parent.set_fan_1_rpm_sensor(entity))
+    if dpress_target := config.get(CONF_DPRESS_TARGET):
+        entity = await sensor.new_sensor(dpress_target)
+        cg.add(parent.set_dpress_target_sensor(entity))
+    if dpress_actual := config.get(CONF_DPRESS_ACTUAL):
+        entity = await sensor.new_sensor(dpress_actual)
+        cg.add(parent.set_dpress_actual_sensor(entity))
     for index, key in enumerate(TEMPERATURE_KEYS):
         if temperature := config.get(key):
             entity = await sensor.new_sensor(temperature)

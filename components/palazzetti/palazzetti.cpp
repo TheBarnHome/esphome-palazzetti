@@ -115,6 +115,17 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       return;
     case TransactionKind::TRANSACTION_READ_FANS:
       this->publish_fans_(frame);
+      this->active_transaction_ = this->next_after_fans_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_DPRESS_TARGET:
+      this->publish_dpress_target_(frame);
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    case TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL:
+      this->publish_dpress_actual_(frame);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -153,6 +164,12 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_DPRESS_TARGET:
+      address = DPRESS_TARGET_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_DPRESS_ACTUAL:
+      address = DPRESS_ACTUAL_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_NONE:
       return;
@@ -258,6 +275,16 @@ void PalazzettiComponent::publish_fans_(const protocol::FumisFrame &frame) {
     this->fan_1_rpm_sensor_->publish_state(this->fan_1_rpm_);
 }
 
+void PalazzettiComponent::publish_dpress_target_(const protocol::FumisFrame &frame) {
+  if (this->dpress_target_sensor_ != nullptr)
+    this->dpress_target_sensor_->publish_state(frame.word_at(1));
+}
+
+void PalazzettiComponent::publish_dpress_actual_(const protocol::FumisFrame &frame) {
+  if (this->dpress_actual_sensor_ != nullptr)
+    this->dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)));
+}
+
 void PalazzettiComponent::commit_success_() {
   this->last_communication_ms_ = App.get_loop_component_start_time();
   this->consecutive_failures_ = 0;
@@ -292,7 +319,12 @@ TransactionKind PalazzettiComponent::next_after_temperatures_() const {
 }
 
 TransactionKind PalazzettiComponent::next_after_power_() const {
-  return this->has_fan_subscribers_() ? TransactionKind::TRANSACTION_READ_FANS : TransactionKind::TRANSACTION_NONE;
+  return this->has_fan_subscribers_() ? TransactionKind::TRANSACTION_READ_FANS : this->next_after_fans_();
+}
+
+TransactionKind PalazzettiComponent::next_after_fans_() const {
+  return this->has_dpress_subscribers_() ? TransactionKind::TRANSACTION_READ_DPRESS_TARGET
+                                          : TransactionKind::TRANSACTION_NONE;
 }
 
 bool PalazzettiComponent::has_identity_subscribers_() const {
@@ -312,6 +344,10 @@ bool PalazzettiComponent::has_temperature_subscribers_() const {
 bool PalazzettiComponent::has_fan_subscribers_() const {
   return this->fan_1_value_sensor_ != nullptr || this->fan_2_value_sensor_ != nullptr ||
          this->fan_1_rpm_sensor_ != nullptr;
+}
+
+bool PalazzettiComponent::has_dpress_subscribers_() const {
+  return this->dpress_target_sensor_ != nullptr || this->dpress_actual_sensor_ != nullptr;
 }
 
 void PalazzettiComponent::publish_connection_(bool connected) {

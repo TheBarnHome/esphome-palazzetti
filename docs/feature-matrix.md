@@ -18,7 +18,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Confirmed telemetry only | Number/climate/sensors | Planned |
 | `getPower(PowerData&)` | PWR, FDR | Controller response | Confirmed telemetry only | Number/sensors | Partial: confirmed raw PWR sensor; FDR needs static version/core discovery |
 | `getFanData(FanData&)` | F1/F2/F3/F4 values/levels | Fan capability | Feature-gate F3/F4 | Numbers/sensors | Partial: confirmed F1V/F2V/F1RPM diagnostics; levels and F3/F4 await capability discovery |
-| `getDPressData(DPressData&)` | target/actual delta pressure | Controller response | Sign/unit preserved; diagnostic | Sensors | Planned |
+| `getDPressData(DPressData&)` | target/actual delta pressure | Controller response | Sign/unit preserved; diagnostic | Sensors | Partial: raw target unsigned word and actual signed word, no unit/model claim and no hardware test |
 | `getIO(IOData&)` | 4 inputs, 7 outputs | Controller response | Diagnostics; no control mapping | Binary sensors | Planned |
 | `getCounters(CountersData&)` | ignitions, time counters, pellet total | Controller response | Do not invent unknown counter meanings | Sensors/text | Planned |
 | `getDateTime(DateTimeData&)` | stove datetime/week day | Controller response | Validate received calendar before publishing | Text/sensor | Partial: validated raw ISO-like clock text; weekday is not yet exposed; no hardware test |

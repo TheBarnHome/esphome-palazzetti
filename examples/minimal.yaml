@@ -68,6 +68,10 @@ sensor:
       name: Stove fan 2 raw value
     fan_1_rpm:
       name: Stove fan 1 speed
+    dpress_target:
+      name: Stove raw differential pressure target
+    dpress_actual:
+      name: Stove raw differential pressure actual
     temperature_1:
       name: Stove temperature 1
     temperature_2:

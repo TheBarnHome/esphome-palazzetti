@@ -22,6 +22,8 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_TEMPERATURES_SECONDARY,
   TRANSACTION_READ_POWER,
   TRANSACTION_READ_FANS,
+  TRANSACTION_READ_DPRESS_TARGET,
+  TRANSACTION_READ_DPRESS_ACTUAL,
 };
 
 enum class LinkState : uint8_t {
@@ -84,6 +86,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_fan_1_value_sensor(sensor::Sensor *sensor) { this->fan_1_value_sensor_ = sensor; }
   void set_fan_2_value_sensor(sensor::Sensor *sensor) { this->fan_2_value_sensor_ = sensor; }
   void set_fan_1_rpm_sensor(sensor::Sensor *sensor) { this->fan_1_rpm_sensor_ = sensor; }
+  void set_dpress_target_sensor(sensor::Sensor *sensor) { this->dpress_target_sensor_ = sensor; }
+  void set_dpress_actual_sensor(sensor::Sensor *sensor) { this->dpress_actual_sensor_ = sensor; }
 
  protected:
   static constexpr uint16_t STATUS_ADDRESS = 0x201C;
@@ -94,6 +98,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t TEMPERATURE_5_ADDRESS = 0x2012;
   static constexpr uint16_t POWER_ADDRESS = 0x202A;
   static constexpr uint16_t FANS_ADDRESS = 0x2024;
+  static constexpr uint16_t DPRESS_TARGET_ADDRESS = 0x2000;
+  static constexpr uint16_t DPRESS_ACTUAL_ADDRESS = 0x2020;
   static constexpr uint32_t RESPONSE_TIMEOUT_MS = 80;
   // Two default 15-second polling intervals; cache values remain observable but
   // must not be used as fresh state after this conservative bound.
@@ -113,16 +119,20 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void publish_temperatures_(uint16_t temperature_5_raw);
   void publish_power_(const protocol::FumisFrame &frame);
   void publish_fans_(const protocol::FumisFrame &frame);
+  void publish_dpress_target_(const protocol::FumisFrame &frame);
+  void publish_dpress_actual_(const protocol::FumisFrame &frame);
   void commit_success_();
   TransactionKind next_after_status_() const;
   TransactionKind next_after_identity_() const;
   TransactionKind next_after_date_time_() const;
   TransactionKind next_after_temperatures_() const;
   TransactionKind next_after_power_() const;
+  TransactionKind next_after_fans_() const;
   bool has_identity_subscribers_() const;
   bool has_date_time_subscribers_() const;
   bool has_temperature_subscribers_() const;
   bool has_fan_subscribers_() const;
+  bool has_dpress_subscribers_() const;
 
   protocol::FumisFrameParser frame_parser_;
   protocol::FumisFrame request_frame_{};
@@ -164,6 +174,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   sensor::Sensor *fan_1_value_sensor_{nullptr};
   sensor::Sensor *fan_2_value_sensor_{nullptr};
   sensor::Sensor *fan_1_rpm_sensor_{nullptr};
+  sensor::Sensor *dpress_target_sensor_{nullptr};
+  sensor::Sensor *dpress_actual_sensor_{nullptr};
 };
 
 }  // namespace esphome::palazzetti
