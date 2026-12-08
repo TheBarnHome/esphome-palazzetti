@@ -2,7 +2,9 @@ import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import climate
 from esphome.const import CONF_ID
-from . import CONF_PALAZZETTI_ID, PalazzettiComponent
+from . import DOMAIN, PalazzettiComponent
+
+CONF_PALAZZETTI_ID = "palazzetti_id"
 
 DEPENDENCIES = ["palazzetti"]
 
