@@ -22,6 +22,14 @@ def test_power_capability_is_limited_to_observed_identity() -> None:
     assert "POWER_CAPABLE_MODEL" in source
 
 
+def test_start_stop_predicates_reject_alarm_status_as_confirmation() -> None:
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    assert "this->last_status_ != 0 && this->last_status_ != 1" in source
+    assert "status >= 2 && status <= 9" in source
+    assert "status == 0 || status == 1 || (status >= 10 && status <= 12)" in source
+    assert "0xF1 is the" in source
+
+
 def test_pellet_counter_is_not_claimed_as_a_semantic_total() -> None:
     design = (ROOT / "docs" / "control-design.md").read_text()
     assert "not a kilogram value" in design
