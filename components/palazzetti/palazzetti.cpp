@@ -19,6 +19,11 @@ void PalazzettiComponent::request_identity_refresh() {
 }
 
 command::Rejection PalazzettiComponent::request_start(uint32_t expires_at) {
+  // WPalaControl issues ON blindly, but expose it only from a confirmed off state.
+  if (this->last_status_ != 0 && this->last_status_ != 1) {
+    this->publish_command_result_("rejected");
+    return command::Rejection::STALE_STATE;
+  }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::START, 0, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
   if (rejection != command::Rejection::ACCEPTED)
