@@ -40,7 +40,12 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_DPRESS_TARGET): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_DPRESS_ACTUAL): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         **{
-            cv.Optional(key): sensor.sensor_schema(kind=sensor.TEMPERATURE, entity_category="diagnostic")
+            cv.Optional(key): sensor.sensor_schema(
+                unit_of_measurement="°C",
+                device_class="temperature",
+                state_class="measurement",
+                entity_category="diagnostic",
+            )
             for key in TEMPERATURE_KEYS
         },
     }
