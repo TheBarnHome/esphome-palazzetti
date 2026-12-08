@@ -17,6 +17,16 @@ void PalazzettiComponent::request_identity_refresh() {
     this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
 }
 
+command::Rejection PalazzettiComponent::request_room_fan(uint8_t value, uint32_t expires_at) {
+  if (value > 7)
+    return command::Rejection::INVALID_EXPIRY;
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_ROOM_FAN, value, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED)
+    this->publish_command_result_("rejected");
+  return rejection;
+}
+
 command::Rejection PalazzettiComponent::request_setpoint(uint8_t value, uint32_t expires_at) {
   if (value < 30 || value > 80)
     return command::Rejection::INVALID_EXPIRY;

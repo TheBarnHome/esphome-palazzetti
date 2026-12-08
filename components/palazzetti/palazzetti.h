@@ -66,6 +66,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void request_identity_refresh();
   command::Rejection request_power(uint8_t value, uint32_t expires_at);
   command::Rejection request_setpoint(uint8_t value, uint32_t expires_at);
+  command::Rejection request_room_fan(uint8_t value, uint32_t expires_at);
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }
@@ -190,6 +191,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint8_t consecutive_failures_{0};
   uint8_t pending_power_{0};
   uint8_t pending_setpoint_{0};
+  uint8_t pending_room_fan_{0};
   bool pending_power_confirmation_{false};
   bool pending_setpoint_confirmation_{false};
   uint8_t ui_config_{0};
