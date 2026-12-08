@@ -151,6 +151,19 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CONFIRM:
+      if (frame.bytes[1] == this->pending_setpoint_) {
+        ESP_LOGI(TAG, "Fumis setpoint command confirmed: read-back %u", frame.bytes[1]);
+        this->publish_command_result_("confirmed");
+      } else {
+        ESP_LOGW(TAG, "Fumis setpoint delivery uncertain: read-back %u, expected %u", frame.bytes[1], this->pending_setpoint_);
+        this->publish_command_result_("uncertain");
+      }
+      this->pending_setpoint_confirmation_ = false;
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
     case TransactionKind::TRANSACTION_READ_FANS:
       this->publish_fans_(frame);
       this->active_transaction_ = this->next_after_fans_();
@@ -252,6 +265,23 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     }
+    case TransactionKind::TRANSACTION_READ_SETPOINT_CONFIRM:
+      address = SETPOINT_CANDIDATE_1C54_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_WRITE_SETPOINT: {
+      this->request_frame_ = protocol::FumisFrame::write(SETPOINT_CANDIDATE_1C54_ADDRESS, this->pending_setpoint_);
+      this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+      const auto flush_result = this->flush();
+      if (flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS &&
+          flush_result != uart::UARTFlushResult::UART_FLUSH_RESULT_ASSUMED_SUCCESS) {
+        this->fail_transaction_("setpoint write flush failure", now);
+        return;
+      }
+      ESP_LOGI(TAG, "Fumis setpoint write dispatched: requested %u; awaiting read-back", this->pending_setpoint_);
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_SETPOINT_CONFIRM;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
+    }
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
       break;
@@ -312,11 +342,15 @@ void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
     this->pending_power_ = request->value;
     this->pending_power_confirmation_ = true;
     this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_POWER;
+  } else if (request->kind == command::Kind::SET_SETPOINT) {
+    this->pending_setpoint_ = request->value;
+    this->pending_setpoint_confirmation_ = true;
+    this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_SETPOINT;
   }
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
-  if (this->pending_power_confirmation_)
+  if (this->pending_power_confirmation_ || this->pending_setpoint_confirmation_)
     this->publish_command_result_("uncertain");
   ESP_LOGW(TAG, "Fumis %s", reason);
   this->consecutive_failures_++;
