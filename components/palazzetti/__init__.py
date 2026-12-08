@@ -53,4 +53,5 @@ async def to_code(config: ConfigType) -> None:
     await uart.register_uart_device(var, config)
     cg.add(var.set_control_enabled(config[CONF_CONTROL_ENABLED]))
     if time_id := config.get(CONF_TIME_ID):
-        cg.add(var.set_time(time_id))
+        clock = await cg.get_variable(time_id)
+        cg.add(var.set_time(clock))
