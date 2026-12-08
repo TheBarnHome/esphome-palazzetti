@@ -773,6 +773,40 @@ void PalazzettiComponent::publish_status_(uint16_t status) {
     snprintf(value, sizeof(value), "0x%04X", status);
     this->status_text_sensor_->publish_state(value);
   }
+  if (this->status_detail_text_sensor_ != nullptr) {
+    const char *detail = "Unknown status";
+    switch (status) {
+      case 0: detail = "Off"; break;
+      case 1: detail = "Off (Chrono)"; break;
+      case 2: detail = "Test fire"; break;
+      case 3: detail = "Heat up"; break;
+      case 4: detail = "Fuel ignition"; break;
+      case 5: detail = "Ignition test"; break;
+      case 6: detail = "Burning"; break;
+      case 7: detail = "Burning (modulating)"; break;
+      case 8: detail = "Burning (flue gas limit)"; break;
+      case 9: detail = "Eco standby"; break;
+      case 10: detail = "Fire stop"; break;
+      case 11: detail = "Clean fire"; break;
+      case 12: detail = "Cooling down"; break;
+      case 17: detail = "Keep fire"; break;
+      case 239: detail = "MFDoor alarm"; break;
+      case 240: detail = "Fire error"; break;
+      case 241: detail = "Chimney alarm"; break;
+      case 243: detail = "Grate error"; break;
+      case 244: detail = "NTC2 alarm"; break;
+      case 245: detail = "NTC3 alarm"; break;
+      case 246: detail = "TC2 alarm"; break;
+      case 247: detail = "Door alarm"; break;
+      case 248: detail = "Pressure alarm"; break;
+      case 249: detail = "NTC1 alarm"; break;
+      case 250: detail = "TC1 alarm"; break;
+      case 252: detail = "Gas alarm"; break;
+      case 253: detail = "No pellet alarm"; break;
+      case 254: detail = "Configuration alarm"; break;
+    }
+    this->status_detail_text_sensor_->publish_state(detail);
+  }
 }
 
 }  // namespace esphome::palazzetti

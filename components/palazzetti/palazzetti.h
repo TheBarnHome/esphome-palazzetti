@@ -107,6 +107,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_connected_binary_sensor(binary_sensor::BinarySensor *sensor) { this->connected_binary_sensor_ = sensor; }
   void set_data_fresh_binary_sensor(binary_sensor::BinarySensor *sensor) { this->data_fresh_binary_sensor_ = sensor; }
   void set_status_text_sensor(text_sensor::TextSensor *sensor) { this->status_text_sensor_ = sensor; }
+  void set_status_detail_text_sensor(text_sensor::TextSensor *sensor) { this->status_detail_text_sensor_ = sensor; }
   void set_identity_text_sensor(text_sensor::TextSensor *sensor) { this->identity_text_sensor_ = sensor; }
   void set_date_time_text_sensor(text_sensor::TextSensor *sensor) { this->date_time_text_sensor_ = sensor; }
   void set_command_result_text_sensor(text_sensor::TextSensor *sensor) { this->command_result_text_sensor_ = sensor; }
@@ -244,6 +245,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};
   binary_sensor::BinarySensor *data_fresh_binary_sensor_{nullptr};
   text_sensor::TextSensor *status_text_sensor_{nullptr};
+  text_sensor::TextSensor *status_detail_text_sensor_{nullptr};
   text_sensor::TextSensor *identity_text_sensor_{nullptr};
   text_sensor::TextSensor *date_time_text_sensor_{nullptr};
   text_sensor::TextSensor *command_result_text_sensor_{nullptr};
