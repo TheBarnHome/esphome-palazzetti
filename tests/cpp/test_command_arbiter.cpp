@@ -11,6 +11,8 @@ int main() {
   Arbiter arbiter;
   Context context{true, true, true, true, 100};
 
+  assert(arbiter.enqueue(Kind::SET_SETPOINT, 60, 200, context) == Rejection::ACCEPTED);
+  assert(arbiter.take(101)->kind == Kind::SET_SETPOINT);
   assert(arbiter.enqueue(Kind::SET_POWER, 3, 200, context) == Rejection::ACCEPTED);
   assert(arbiter.has_pending());
   assert(arbiter.enqueue(Kind::SET_POWER, 4, 200, context) == Rejection::QUEUE_BUSY);
