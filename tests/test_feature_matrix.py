@@ -30,3 +30,9 @@ def test_identity_discovery_remains_one_shot_per_boot() -> None:
     source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     assert "identity_text_sensor_ != nullptr && !this->has_identity_" in source
     assert "this->has_identity_ = true;" in source
+
+
+def test_differential_pressure_preserves_signed_actual_word() -> None:
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    assert "dpress_target_sensor_->publish_state(frame.word_at(1))" in source
+    assert "dpress_actual_sensor_->publish_state(static_cast<int16_t>(frame.word_at(1)))" in source
