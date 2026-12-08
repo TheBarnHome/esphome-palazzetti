@@ -37,6 +37,8 @@ def test_hydro_dashboard_hides_unavailable_room_fan() -> None:
     assert "id='temps'" not in SOURCE
     assert "<footer class='foot'>" not in SOURCE
     assert "id='identity'" not in SOURCE
+    assert "q('temps')" not in SOURCE
+    assert "q('rawStatus')" not in SOURCE
 
 
 def test_dashboard_emits_status_as_valid_json_string() -> None:
