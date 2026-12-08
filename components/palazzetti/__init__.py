@@ -31,8 +31,16 @@ CONFIG_SCHEMA = cv.All(
     .extend(uart.UART_DEVICE_SCHEMA),
 )
 
+# Use the explicit arguments supported by ESPHome releases before and after
+# uart.Framing was added; the required wire format remains 38400 8N1.
 FINAL_VALIDATE_SCHEMA = uart.final_validate_device_schema(
-    "palazzetti", baud_rate=38400, require_tx=True, require_rx=True, framing=uart.Framing.F_8N1
+    "palazzetti",
+    baud_rate=38400,
+    require_tx=True,
+    require_rx=True,
+    data_bits=8,
+    parity="NONE",
+    stop_bits=1,
 )
 
 
