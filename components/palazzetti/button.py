@@ -5,6 +5,8 @@ from __future__ import annotations
 import esphome.codegen as cg
 import esphome.config_validation as cv
 from esphome.components import button
+from esphome.const import CONF_ID
+from esphome.types import ConfigType
 
 from . import DOMAIN, PalazzettiComponent
 
@@ -24,8 +26,8 @@ CONFIG_SCHEMA = cv.Schema(
 )
 
 
-async def to_code(config):
+async def to_code(config: ConfigType) -> None:
     parent = await cg.get_variable(config[CONF_PALAZZETTI_ID])
     if button_config := config.get(CONF_REFRESH_IDENTITY):
-        entity = cg.new_Pvariable(button_config["id"], parent)
+        entity = cg.new_Pvariable(button_config[CONF_ID], parent)
         await button.register_button(entity, button_config)
