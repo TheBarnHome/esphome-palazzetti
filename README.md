@@ -59,6 +59,10 @@ The ESP8266 GPIO15 TX / GPIO13 RX example is specific to the documented WPalaCon
 
 A stove controller remains solely responsible for combustion, alarms, interlocks and shutdown cycles. This project will never bypass those controls. Never expose an ESPHome web server directly to the Internet. No hardware has been tested by this repository yet.
 
+## Release readiness
+
+This is not a release candidate. The evidence gates and current blockers are tracked in [release readiness](docs/release-readiness.md).
+
 ## Upstream attribution and licensing blocker
 
 The audited upstream commits are `Domochip/Palazzetti@4eb022a` and `Domochip/WPalaControl@3225541`. Both were used as behavioural references. Neither audited tree contains an explicit license or copyright/reuse notice. Consequently, this project does **not** vendor or redistribute either project's code, assets, schematic, or protocol captures. Release preparation is blocked until upstream licensing/permission and a clean-room review are resolved; see [LICENSE-STATUS.md](docs/LICENSE-STATUS.md).

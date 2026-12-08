@@ -1,0 +1,15 @@
+# Release-readiness gates
+
+This repository is **not release-ready**. The checklist records evidence that must exist before a public stable release; checking a build locally does not satisfy it.
+
+| Gate | Current status | Required evidence |
+| --- | --- | --- |
+| License and provenance | **Blocked** | Explicit upstream permission/license clarification or documented independent clean-room review; final project license selection. See [LICENSE-STATUS.md](LICENSE-STATUS.md). |
+| Hardware read-only validation | **Pending** | Completed controlled procedure for at least one identified stove/adapter, with commit, board/framework, captured timing/frames, logs, and measured outcomes. |
+| Capability discovery | **Partial** | Model-specific capability map verified against physical controllers; unsupported features remain hidden/rejected. |
+| Commands | **Not exposed** | Reviewed arbiter-to-UART implementation with bounded expiry, read-back confirmation, uncertain-delivery no-replay test, and explicit appliance-risk review. |
+| Web controls | **Not exposed** | Authenticated, CSRF-resistant state-changing route review; rate limit, confirmation and server-side validation tests. |
+| Compatibility | **Partial** | CI matrix must remain green for ESP8266/ESP32 Arduino/ESP-IDF; resource budgets and supported ESPHome version policy documented. |
+| Documentation | **Partial** | Verified wiring/model matrix, supported capability table, migration/versioning policy, and operator troubleshooting evidence. |
+
+Pre-alpha source and documentation may be shared for review only under the repository's current licensing status. They must not be presented as an appliance-control release.
