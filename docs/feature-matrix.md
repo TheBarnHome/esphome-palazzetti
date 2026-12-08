@@ -15,8 +15,8 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getAllStatus(bool, AllStatusData&)` | Bulk cached/refresh telemetry | Initialized | Cache must have timestamps; reject partial/stale data | Sensors/text/climate | Planned |
 | `getAllTemps(AllTempsData&)` | T1…T5 | Controller response | Do not assign probe semantics generically | `sensor` raw probes | Implemented incrementally as confirmed T1–T5 read transaction; host protocol tests + firmware compiled, no hardware test |
 | `getStatus(StatusData&)` | STATUS/LSTATUS/FSTATUS | Controller response | Status code mapping model-specific | Text/raw diagnostic | Status word read is partial implementation |
-| `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Confirmed telemetry only | Number/climate/sensors | Planned |
-| `getPower(PowerData&)` | PWR, FDR | Controller response | Confirmed telemetry only | Number/sensors | Partial: confirmed raw PWR sensor; FDR needs static version/core discovery |
+| `getSetPoint(SetPointData&)` | SETP, SECO, BECO | Controller response | Confirmed telemetry only | Number/climate/sensors | Partial: Hydro UI config 4 selects FLUID 2 candidate `0x1C54`, read as 60; unit/range/effective semantics remain unproven |
+| `getPower(PowerData&)` | PWR, FDR | Controller response | Confirmed telemetry only | Number/sensors | Implemented for PWR: native number with exact-identity gate, single write/read-back; one Hydro 5→4 transition hardware-confirmed |
 | `getFanData(FanData&)` | F1/F2/F3/F4 values/levels | Fan capability | Feature-gate F3/F4 | Numbers/sensors | Partial: confirmed F1V/F2V/F1RPM diagnostics; levels and F3/F4 await capability discovery |
 | `getDPressData(DPressData&)` | target/actual delta pressure | Controller response | Sign/unit preserved; diagnostic | Sensors | Partial: raw target unsigned word and actual signed word, no unit/model claim and no hardware test |
 | `getIO(IOData&)` | 4 inputs, 7 outputs | Controller response | Diagnostics; no control mapping | Binary sensors | Planned |
