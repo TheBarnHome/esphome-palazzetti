@@ -24,6 +24,7 @@ CONF_SETPOINT_CANDIDATE_1C33 = "setpoint_candidate_1c33_raw"
 CONF_SETPOINT_CANDIDATE_1C54 = "setpoint_candidate_1c54_raw"
 CONF_UI_CONFIG = "ui_config_raw"
 CONF_ROOM_FAN_CANDIDATE = "room_fan_candidate_raw"
+CONF_CHRONO_STATUS_RAW = "chrono_status_raw"
 TEMPERATURE_KEYS = tuple(f"temperature_{index}" for index in range(1, 6))
 
 CONFIG_SCHEMA = cv.Schema(
@@ -51,6 +52,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_SETPOINT_CANDIDATE_1C54): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_UI_CONFIG): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         cv.Optional(CONF_ROOM_FAN_CANDIDATE): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
+        cv.Optional(CONF_CHRONO_STATUS_RAW): sensor.sensor_schema(accuracy_decimals=0, entity_category="diagnostic"),
         **{
             cv.Optional(key): sensor.sensor_schema(
                 unit_of_measurement="°C",
@@ -102,6 +104,9 @@ async def to_code(config: ConfigType) -> None:
     if candidate := config.get(CONF_ROOM_FAN_CANDIDATE):
         entity = await sensor.new_sensor(candidate)
         cg.add(parent.set_room_fan_candidate_raw_sensor(entity))
+    if chrono_status := config.get(CONF_CHRONO_STATUS_RAW):
+        entity = await sensor.new_sensor(chrono_status)
+        cg.add(parent.set_chrono_status_raw_sensor(entity))
     for index, key in enumerate(TEMPERATURE_KEYS):
         if temperature := config.get(key):
             entity = await sensor.new_sensor(temperature)
