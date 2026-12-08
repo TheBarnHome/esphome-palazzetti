@@ -24,7 +24,7 @@ def test_all_public_mutating_methods_are_accounted_for() -> None:
 def test_readme_separates_hydro_evidence_from_untested_registers() -> None:
     readme = (ROOT / "README.md").read_text()
     assert "Hardware tested | One Hydro 16 only" in readme
-    assert "not hardware tested" in readme
+    assert "not validated" in readme
     assert "0x203C" in readme
     assert "not protocol/electrical/hardware validation" in (ROOT / "PROGRESS.md").read_text()
 
@@ -37,7 +37,7 @@ def test_auxiliary_registers_are_read_only_diagnostics() -> None:
         assert address in header
         assert address in readme
     assert "TRANSACTION_READ_AUX_" in source
-    assert "not hardware tested" in readme
+    assert "not validated" in readme
 
 
 def test_identity_discovery_remains_one_shot_per_boot() -> None:

@@ -15,7 +15,7 @@ This is **pre-alpha**. It now includes model-gated native controls, Climate faca
 | Firmware compiled | ESP8266 Arduino, ESP32 Arduino and ESP32 ESP-IDF; see build report |
 | Hardware tested | One Hydro 16 only: Power 5→4, setpoint 60→59 and 59→60, room-fan register 0→1, Start, Stop, clock sync, Status decoding and pellet counter correlation. No other model or unlisted register/function has been tested. |
 
-The raw counters at `0x2066`, `0x206E`, `0x2076`, `0x2082`, and raw IO word `0x203C` are **not hardware tested**; they have no interpreted units or semantics and are diagnostic only. Chrono schedule writes, F3/F4 controls, Silent mode, public/hidden parameter writes, and generic memory writes are not exposed. See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), [control-design.md](docs/control-design.md), hardware-validation evidence, the [WPalaControl ESP8266 migration procedure](docs/wpalacontrol-migration.md), [test scope](docs/testing.md), CI, and [feature matrix](docs/feature-matrix.md).
+Raw-register diagnostics have unknown semantics and are not validated. Chrono schedule writes, F3/F4 controls, Silent mode, public/hidden parameter writes, and generic memory writes are not exposed. See project progress, [architecture](docs/architecture.md), [safety policy](docs/safety.md), [control-design.md](docs/control-design.md), hardware-validation evidence, the [WPalaControl ESP8266 migration procedure](docs/wpalacontrol-migration.md), [test scope](docs/testing.md), CI, and [feature matrix](docs/feature-matrix.md).
 
 ## Installation for development only
 
