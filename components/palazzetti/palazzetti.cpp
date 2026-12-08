@@ -594,8 +594,6 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
   const std::array<float, 5> values{{t1, t2, t3, t4, t5}};
   this->temperatures_ = values;
   this->has_temperatures_ = true;
-  if (this->climate_ != nullptr)
-    this->climate_->update_temperature(values[0]);
   for (uint8_t index = 0; index < this->temperature_sensors_.size(); index++) {
     if (this->temperature_sensors_[index] != nullptr)
       this->temperature_sensors_[index]->publish_state(values[index]);
