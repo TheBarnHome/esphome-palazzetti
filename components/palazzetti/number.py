@@ -1,0 +1,35 @@
+"""Gated native control entities for Palazzetti."""
+
+from __future__ import annotations
+
+import esphome.codegen as cg
+import esphome.config_validation as cv
+from esphome.components import number
+from esphome.const import CONF_ID
+from esphome.types import ConfigType
+
+from . import DOMAIN, PalazzettiComponent
+
+DEPENDENCIES = [DOMAIN]
+CONF_PALAZZETTI_ID = "palazzetti_id"
+CONF_POWER_CONTROL = "power_control"
+
+palazzetti_ns = cg.esphome_ns.namespace(DOMAIN)
+PowerControlNumber = palazzetti_ns.class_("PowerControlNumber", number.Number)
+
+CONFIG_SCHEMA = cv.Schema(
+    {
+        cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(PalazzettiComponent),
+        cv.Optional(CONF_POWER_CONTROL): number.number_schema(
+            PowerControlNumber, min_value=1, max_value=5, step=1
+        ),
+    }
+)
+
+
+async def to_code(config: ConfigType) -> None:
+    parent = await cg.get_variable(config[CONF_PALAZZETTI_ID])
+    if power_control := config.get(CONF_POWER_CONTROL):
+        entity = await number.new_number(power_control, min_value=1, max_value=5, step=1)
+        cg.add(entity.set_parent(parent))
+        cg.add(parent.set_power_control_number(entity))

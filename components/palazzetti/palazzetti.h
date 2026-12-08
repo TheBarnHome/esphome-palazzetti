@@ -4,6 +4,7 @@
 #include <cstdint>
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
+#include "esphome/components/number/number.h"
 #include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/uart/uart.h"
@@ -83,6 +84,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_identity_text_sensor(text_sensor::TextSensor *sensor) { this->identity_text_sensor_ = sensor; }
   void set_date_time_text_sensor(text_sensor::TextSensor *sensor) { this->date_time_text_sensor_ = sensor; }
   void set_communication_error_sensor(sensor::Sensor *sensor) { this->communication_error_sensor_ = sensor; }
+  void set_power_control_number(number::Number *number) { this->power_control_number_ = number; }
   void set_temperature_sensor(uint8_t index, sensor::Sensor *sensor) {
     if (index < this->temperature_sensors_.size())
       this->temperature_sensors_[index] = sensor;
@@ -183,6 +185,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   text_sensor::TextSensor *identity_text_sensor_{nullptr};
   text_sensor::TextSensor *date_time_text_sensor_{nullptr};
   sensor::Sensor *communication_error_sensor_{nullptr};
+  number::Number *power_control_number_{nullptr};
   std::array<sensor::Sensor *, 5> temperature_sensors_{};
   sensor::Sensor *power_sensor_{nullptr};
   sensor::Sensor *fan_1_value_sensor_{nullptr};
