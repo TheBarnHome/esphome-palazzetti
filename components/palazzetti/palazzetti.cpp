@@ -94,6 +94,7 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
 
   switch (this->active_transaction_) {
     case TransactionKind::TRANSACTION_WRITE_POWER:
+    case TransactionKind::TRANSACTION_WRITE_SETPOINT:
       // A write has no reliable Fumis response; confirmation uses the next read.
       return;
     case TransactionKind::TRANSACTION_READ_STATUS:
