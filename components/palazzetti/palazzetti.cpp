@@ -17,6 +17,16 @@ void PalazzettiComponent::request_identity_refresh() {
     this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
 }
 
+command::Rejection PalazzettiComponent::request_setpoint(uint8_t value, uint32_t expires_at) {
+  if (value < 30 || value > 80)
+    return command::Rejection::INVALID_EXPIRY;
+  const auto rejection = this->command_arbiter_.enqueue(command::Kind::SET_SETPOINT, value, expires_at,
+                                                          this->command_context_(App.get_loop_component_start_time()));
+  if (rejection != command::Rejection::ACCEPTED)
+    this->publish_command_result_("rejected");
+  return rejection;
+}
+
 command::Rejection PalazzettiComponent::request_power(uint8_t value, uint32_t expires_at) {
   if (value < 1 || value > 5)
     return command::Rejection::INVALID_EXPIRY;
@@ -185,6 +195,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       return;
     case TransactionKind::TRANSACTION_READ_UI_CONFIG:
+      this->ui_config_ = frame.bytes[1];
+      this->has_ui_config_ = true;
       if (this->ui_config_raw_sensor_ != nullptr)
         this->ui_config_raw_sensor_->publish_state(frame.bytes[1]);
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
@@ -278,8 +290,8 @@ void PalazzettiComponent::start_read_(uint32_t now) {
 }
 
 bool PalazzettiComponent::has_power_control_capability_() const {
-  return this->has_identity_ && this->model_ == POWER_CAPABLE_MODEL && this->version_ == POWER_CAPABLE_VERSION &&
-         this->core_ == POWER_CAPABLE_CORE;
+  return this->has_identity_ && this->has_ui_config_ && this->model_ == POWER_CAPABLE_MODEL &&
+         this->version_ == POWER_CAPABLE_VERSION && this->core_ == POWER_CAPABLE_CORE && this->ui_config_ == 4;
 }
 
 command::Context PalazzettiComponent::command_context_(uint32_t now) const {
