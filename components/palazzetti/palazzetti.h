@@ -8,6 +8,7 @@
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
+#include "command_arbiter.h"
 #include "fumis_frame.h"
 
 namespace esphome::palazzetti {
@@ -25,6 +26,8 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_DPRESS_TARGET,
   TRANSACTION_READ_DPRESS_ACTUAL,
   TRANSACTION_READ_PELLET_QUANTITY_USED,
+  TRANSACTION_WRITE_POWER,
+  TRANSACTION_READ_POWER_CONFIRM,
 };
 
 enum class LinkState : uint8_t {
@@ -54,6 +57,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
 
   void set_control_enabled(bool control_enabled) { this->control_enabled_ = control_enabled; }
   void request_identity_refresh();
+  command::Rejection request_power(uint8_t value, uint32_t expires_at);
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }
@@ -113,6 +117,8 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
 
   void handle_frame_(const protocol::FumisFrame &frame, uint32_t now);
   void start_read_(uint32_t now);
+  void schedule_pending_command_(uint32_t now);
+  command::Context command_context_(uint32_t now) const;
   void fail_transaction_(const char *reason, uint32_t now);
   void publish_connection_(bool connected);
   void publish_cache_freshness_(uint32_t now);
@@ -156,6 +162,9 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint16_t fan_1_rpm_{0};
   uint8_t power_{0};
   uint8_t consecutive_failures_{0};
+  uint8_t pending_power_{0};
+  bool pending_power_confirmation_{false};
+  command::Arbiter command_arbiter_{};
   TransactionKind active_transaction_{TransactionKind::TRANSACTION_NONE};
   LinkState link_state_{LinkState::LINK_IDLE};
   LoopbackMode loopback_mode_{LoopbackMode::LOOPBACK_UNKNOWN};

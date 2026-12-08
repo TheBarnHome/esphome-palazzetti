@@ -17,6 +17,13 @@ void PalazzettiComponent::request_identity_refresh() {
     this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
 }
 
+command::Rejection PalazzettiComponent::request_power(uint8_t value, uint32_t expires_at) {
+  if (value < 1 || value > 5)
+    return command::Rejection::INVALID_EXPIRY;
+  return this->command_arbiter_.enqueue(command::Kind::SET_POWER, value, expires_at,
+                                        this->command_context_(App.get_loop_component_start_time()));
+}
+
 void PalazzettiComponent::setup() {
   this->publish_connection_(false);
   ESP_LOGCONFIG(TAG, "Palazzetti:");
@@ -49,6 +56,7 @@ void PalazzettiComponent::loop() {
     this->link_state_ = LinkState::LINK_IDLE;
 
   this->publish_cache_freshness_(now);
+  this->schedule_pending_command_(now);
 }
 
 void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint32_t now) {
@@ -72,6 +80,9 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     this->loopback_mode_ = LoopbackMode::LOOPBACK_ABSENT;
 
   switch (this->active_transaction_) {
+    case TransactionKind::TRANSACTION_WRITE_POWER:
+      // A write has no reliable Fumis response; confirmation uses the next read.
+      return;
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
@@ -110,6 +121,15 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_POWER:
       this->publish_power_(frame);
       this->active_transaction_ = this->next_after_power_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
+    case TransactionKind::TRANSACTION_READ_POWER_CONFIRM:
+      this->publish_power_(frame);
+      if (frame.bytes[1] != this->pending_power_)
+        ESP_LOGW(TAG, "Fumis power command delivery uncertain: read-back %u, expected %u", frame.bytes[1], this->pending_power_);
+      this->pending_power_confirmation_ = false;
+      this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
@@ -167,8 +187,21 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       address = TEMPERATURE_5_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_READ_POWER:
+    case TransactionKind::TRANSACTION_READ_POWER_CONFIRM:
       address = POWER_ADDRESS;
       break;
+    case TransactionKind::TRANSACTION_WRITE_POWER:
+      this->request_frame_ = protocol::FumisFrame::write(POWER_ADDRESS, this->pending_power_);
+      this->write_array(this->request_frame_.bytes.data(), this->request_frame_.bytes.size());
+      if (this->flush() != uart::UARTFlushResult::UART_FLUSH_RESULT_SUCCESS) {
+        this->fail_transaction_("power write flush failure", now);
+        return;
+      }
+      // Fumis writes have no reliable response. The request was removed from the
+      // arbiter before transmission, so an uncertain write is never replayed.
+      this->active_transaction_ = TransactionKind::TRANSACTION_READ_POWER_CONFIRM;
+      this->link_state_ = LinkState::LINK_IDLE;
+      return;
     case TransactionKind::TRANSACTION_READ_FANS:
       address = FANS_ADDRESS;
       break;
@@ -195,6 +228,27 @@ void PalazzettiComponent::start_read_(uint32_t now) {
   }
   this->link_state_ = LinkState::LINK_WAITING_RESPONSE;
   this->response_deadline_ = now + RESPONSE_TIMEOUT_MS;
+}
+
+command::Context PalazzettiComponent::command_context_(uint32_t now) const {
+  return command::Context{.control_enabled = this->control_enabled_,
+                          .connected = this->connected_,
+                          .fresh = this->is_data_fresh(now),
+                          .capability_known = this->has_identity_,
+                          .now = now};
+}
+
+void PalazzettiComponent::schedule_pending_command_(uint32_t now) {
+  if (this->link_state_ != LinkState::LINK_IDLE || this->active_transaction_ != TransactionKind::TRANSACTION_NONE)
+    return;
+  const auto request = this->command_arbiter_.take(now);
+  if (!request.has_value())
+    return;
+  if (request->kind == command::Kind::SET_POWER) {
+    this->pending_power_ = request->value;
+    this->pending_power_confirmation_ = true;
+    this->active_transaction_ = TransactionKind::TRANSACTION_WRITE_POWER;
+  }
 }
 
 void PalazzettiComponent::fail_transaction_(const char *reason, uint32_t now) {
