@@ -128,6 +128,8 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->publish_power_(frame);
       if (frame.bytes[1] != this->pending_power_)
         ESP_LOGW(TAG, "Fumis power command delivery uncertain: read-back %u, expected %u", frame.bytes[1], this->pending_power_);
+      else
+        ESP_LOGI(TAG, "Fumis power command confirmed: read-back %u", frame.bytes[1]);
       this->pending_power_confirmation_ = false;
       this->active_transaction_ = TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
@@ -201,6 +203,7 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       }
       // Fumis writes have no reliable response. The request was removed from the
       // arbiter before transmission, so an uncertain write is never replayed.
+      ESP_LOGI(TAG, "Fumis power write dispatched: requested %u; awaiting read-back", this->pending_power_);
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_POWER_CONFIRM;
       this->link_state_ = LinkState::LINK_IDLE;
       return;
