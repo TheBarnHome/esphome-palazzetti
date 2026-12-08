@@ -29,6 +29,7 @@ enum class TransactionKind : uint8_t {
   TRANSACTION_READ_PELLET_QUANTITY_USED,
   TRANSACTION_READ_SETPOINT_CANDIDATE_1C33,
   TRANSACTION_READ_SETPOINT_CANDIDATE_1C54,
+  TRANSACTION_READ_UI_CONFIG,
   TRANSACTION_WRITE_POWER,
   TRANSACTION_READ_POWER_CONFIRM,
 };
@@ -95,6 +96,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void set_power_sensor(sensor::Sensor *sensor) { this->power_sensor_ = sensor; }
   void set_setpoint_candidate_1c33_raw_sensor(sensor::Sensor *sensor) { this->setpoint_candidate_1c33_raw_sensor_ = sensor; }
   void set_setpoint_candidate_1c54_raw_sensor(sensor::Sensor *sensor) { this->setpoint_candidate_1c54_raw_sensor_ = sensor; }
+  void set_ui_config_raw_sensor(sensor::Sensor *sensor) { this->ui_config_raw_sensor_ = sensor; }
   void set_fan_1_value_sensor(sensor::Sensor *sensor) { this->fan_1_value_sensor_ = sensor; }
   void set_fan_2_value_sensor(sensor::Sensor *sensor) { this->fan_2_value_sensor_ = sensor; }
   void set_fan_1_rpm_sensor(sensor::Sensor *sensor) { this->fan_1_rpm_sensor_ = sensor; }
@@ -116,6 +118,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   static constexpr uint16_t PELLET_QUANTITY_USED_ADDRESS = 0x2002;
   static constexpr uint16_t SETPOINT_CANDIDATE_1C33_ADDRESS = 0x1C33;
   static constexpr uint16_t SETPOINT_CANDIDATE_1C54_ADDRESS = 0x1C54;
+  static constexpr uint16_t UI_CONFIG_ADDRESS = 0x1C4C;
   // Exact identity observed on the only reviewed Hydro 16 target. New models
   // remain control-disabled until their command semantics are independently proven.
   static constexpr uint16_t POWER_CAPABLE_MODEL = 18;
@@ -205,6 +208,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   sensor::Sensor *power_sensor_{nullptr};
   sensor::Sensor *setpoint_candidate_1c33_raw_sensor_{nullptr};
   sensor::Sensor *setpoint_candidate_1c54_raw_sensor_{nullptr};
+  sensor::Sensor *ui_config_raw_sensor_{nullptr};
   sensor::Sensor *fan_1_value_sensor_{nullptr};
   sensor::Sensor *fan_2_value_sensor_{nullptr};
   sensor::Sensor *fan_1_rpm_sensor_{nullptr};
