@@ -6,7 +6,7 @@
 namespace esphome::palazzetti::command {
 
 /** Restricted command kinds; arbitrary register writes are deliberately absent. */
-enum class Kind : uint8_t { NONE, SET_POWER, SET_SETPOINT, SYNC_CLOCK, SET_CHRONO };
+enum class Kind : uint8_t { NONE, SET_POWER, SET_SETPOINT, SET_ROOM_FAN, SYNC_CLOCK, SET_CHRONO };
 
 enum class Rejection : uint8_t {
   ACCEPTED,
