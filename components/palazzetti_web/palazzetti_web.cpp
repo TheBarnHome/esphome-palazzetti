@@ -50,9 +50,9 @@ void PalazzettiWeb::send_page_(AsyncWebServerRequest *request) {
                          ".bad{color:#c22;font-weight:600}.grid{display:grid;grid-template-columns:1fr auto;gap:.5rem}</style>"
                          "<h1>Palazzetti</h1><p id=communication></p><section class=card><div class=grid>"));
   stream->print(this->french_ ? ESPHOME_F("<span>État brut</span><b id=status>—</b><span>Puissance</span><b id=power>—</b>"
-                                         "<span>Ventilateur 1</span><b id=fan>—</b>")
+                                         "<span>Ventilateur 1</span><b id=fan>—</b><span>Identité</span><b id=identity>—</b>")
                               : ESPHOME_F("<span>Raw status</span><b id=status>—</b><span>Power</span><b id=power>—</b>"
-                                         "<span>Fan 1</span><b id=fan>—</b>"));
+                                         "<span>Fan 1</span><b id=fan>—</b><span>Identity</span><b id=identity>—</b>"));
   stream->print(ESPHOME_F("</div></section><section class=card><div class=grid id=temperatures></div></section>"
                          "<p><small>Read-only pre-alpha dashboard. It sends no stove command.</small></p>"
                          "<script>const q=id=>document.getElementById(id);function value(v){return v===null?'—':v}"
@@ -60,6 +60,7 @@ void PalazzettiWeb::send_page_(AsyncWebServerRequest *request) {
                          "q('communication').textContent=d.fresh?'Communication confirmed':(d.connected?'Cached data is stale':'Communication unavailable');"
                          "q('communication').className=d.fresh?'':'bad';q('status').textContent=value(d.status);"
                          "q('power').textContent=value(d.power);q('fan').textContent=d.fan1rpm===null?'—':d.fan1rpm+' rpm';"
+                         "q('identity').textContent=d.model===null?'—':'MOD='+d.model+' VER='+d.version+' CORE='+d.core;"
                          "q('temperatures').innerHTML=(d.temperatures||[]).map((v,i)=>'<span>T'+(i+1)+'</span><b>'+value(v)+(v===null?'':' °C')+'</b>').join('');"
                          "}catch(e){q('communication').textContent='Dashboard data unavailable';q('communication').className='bad'}}"
                          "refresh();setInterval(refresh,5000)</script>"));
@@ -83,6 +84,21 @@ void PalazzettiWeb::send_state_(AsyncWebServerRequest *request) {
   } else {
     stream->print(ESPHOME_F("null"));
   }
+  stream->print(ESPHOME_F(",\"model\":"));
+  if (this->stove_->has_identity())
+    stream->print(this->stove_->get_model());
+  else
+    stream->print(ESPHOME_F("null"));
+  stream->print(ESPHOME_F(",\"version\":"));
+  if (this->stove_->has_identity())
+    stream->print(this->stove_->get_version());
+  else
+    stream->print(ESPHOME_F("null"));
+  stream->print(ESPHOME_F(",\"core\":"));
+  if (this->stove_->has_identity())
+    stream->print(this->stove_->get_core());
+  else
+    stream->print(ESPHOME_F("null"));
   stream->print(ESPHOME_F(",\"power\":"));
   if (this->stove_->has_power())
     stream->print(this->stove_->get_power());

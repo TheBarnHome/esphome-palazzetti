@@ -202,17 +202,17 @@ void PalazzettiComponent::publish_temperatures_(uint16_t temperature_5_raw) {
 }
 
 void PalazzettiComponent::publish_identity_(const protocol::FumisFrame &frame) {
+  this->version_ = static_cast<uint16_t>(this->pending_identity_[4]) |
+                   (static_cast<uint16_t>(this->pending_identity_[5]) << 8);
+  this->model_ = static_cast<uint16_t>(this->pending_identity_[6]) |
+                 (static_cast<uint16_t>(this->pending_identity_[7]) << 8);
+  this->core_ = frame.word_at(1);
+  this->has_identity_ = true;
   if (this->identity_text_sensor_ == nullptr)
     return;
-  const uint16_t version = static_cast<uint16_t>(this->pending_identity_[4]) |
-                           (static_cast<uint16_t>(this->pending_identity_[5]) << 8);
-  const uint16_t model = static_cast<uint16_t>(this->pending_identity_[6]) |
-                         (static_cast<uint16_t>(this->pending_identity_[7]) << 8);
-  const uint16_t core = frame.word_at(1);
   char value[44];
-  snprintf(value, sizeof(value), "MOD=%u VER=%u CORE=%u", model, version, core);
+  snprintf(value, sizeof(value), "MOD=%u VER=%u CORE=%u", this->model_, this->version_, this->core_);
   this->identity_text_sensor_->publish_state(value);
-  this->has_identity_ = true;
 }
 
 void PalazzettiComponent::publish_date_time_(const protocol::FumisFrame &frame) {

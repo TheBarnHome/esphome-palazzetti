@@ -63,6 +63,10 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint16_t get_fan_2_value() const { return this->fan_2_value_; }
   uint16_t get_fan_1_rpm() const { return this->fan_1_rpm_; }
   uint32_t get_last_communication_ms() const { return this->last_communication_ms_; }
+  bool has_identity() const { return this->has_identity_; }
+  uint16_t get_model() const { return this->model_; }
+  uint16_t get_version() const { return this->version_; }
+  uint16_t get_core() const { return this->core_; }
   bool is_data_fresh(uint32_t now) const {
     return this->connected_ && this->has_status_ && now - this->last_communication_ms_ <= CACHE_MAX_AGE_MS;
   }
@@ -129,6 +133,9 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   uint32_t next_request_at_{0};
   uint32_t last_communication_ms_{0};
   uint16_t last_status_{0};
+  uint16_t model_{0};
+  uint16_t version_{0};
+  uint16_t core_{0};
   uint16_t fan_1_value_{0};
   uint16_t fan_2_value_{0};
   uint16_t fan_1_rpm_{0};
