@@ -142,6 +142,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   bool has_temperatures_{false};
   bool has_power_{false};
   bool has_fans_{false};
+  bool has_identity_{false};
   bool last_published_data_fresh_{false};
 
   binary_sensor::BinarySensor *connected_binary_sensor_{nullptr};

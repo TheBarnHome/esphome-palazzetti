@@ -24,3 +24,9 @@ def test_all_public_mutating_methods_are_accounted_for() -> None:
 def test_feature_matrix_never_claims_hardware_validation() -> None:
     assert "Hardware tested | Not tested" in (ROOT / "README.md").read_text()
     assert "not protocol/electrical/hardware validation" in (ROOT / "PROGRESS.md").read_text()
+
+
+def test_identity_discovery_remains_one_shot_per_boot() -> None:
+    source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
+    assert "identity_text_sensor_ != nullptr && !this->has_identity_" in source
+    assert "this->has_identity_ = true;" in source

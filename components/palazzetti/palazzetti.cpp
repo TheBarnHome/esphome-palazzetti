@@ -204,6 +204,7 @@ void PalazzettiComponent::publish_identity_(const protocol::FumisFrame &frame) {
   char value[44];
   snprintf(value, sizeof(value), "MOD=%u VER=%u CORE=%u", model, version, core);
   this->identity_text_sensor_->publish_state(value);
+  this->has_identity_ = true;
 }
 
 void PalazzettiComponent::publish_date_time_(const protocol::FumisFrame &frame) {
@@ -286,7 +287,9 @@ TransactionKind PalazzettiComponent::next_after_power_() const {
   return this->has_fan_subscribers_() ? TransactionKind::TRANSACTION_READ_FANS : TransactionKind::TRANSACTION_NONE;
 }
 
-bool PalazzettiComponent::has_identity_subscribers_() const { return this->identity_text_sensor_ != nullptr; }
+bool PalazzettiComponent::has_identity_subscribers_() const {
+  return this->identity_text_sensor_ != nullptr && !this->has_identity_;
+}
 
 bool PalazzettiComponent::has_date_time_subscribers_() const { return this->date_time_text_sensor_ != nullptr; }
 
