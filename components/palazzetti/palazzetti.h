@@ -50,6 +50,7 @@ class PalazzettiComponent final : public PollingComponent, public uart::UARTDevi
   void dump_config() override;
 
   void set_control_enabled(bool control_enabled) { this->control_enabled_ = control_enabled; }
+  void request_identity_refresh();
   bool is_connected() const { return this->connected_; }
   bool has_status() const { return this->has_status_; }
   uint16_t get_status() const { return this->last_status_; }

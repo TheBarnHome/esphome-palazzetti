@@ -39,6 +39,12 @@ binary_sensor:
     data_fresh:
       name: Stove data fresh
 
+button:
+  - platform: palazzetti
+    palazzetti_id: stove
+    refresh_identity:
+      name: Refresh stove identity
+
 text_sensor:
   - platform: palazzetti
     palazzetti_id: stove

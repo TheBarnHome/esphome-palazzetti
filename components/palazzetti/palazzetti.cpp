@@ -9,6 +9,14 @@ namespace esphome::palazzetti {
 
 ESPHOME_LOG_TAG(TAG, "palazzetti");
 
+void PalazzettiComponent::request_identity_refresh() {
+  // Read-only operation. It never emits a write and simply allows the next
+  // poll cycle to repeat the two-frame identity discovery.
+  this->has_identity_ = false;
+  if (this->link_state_ == LinkState::LINK_IDLE && this->active_transaction_ == TransactionKind::TRANSACTION_NONE)
+    this->active_transaction_ = TransactionKind::TRANSACTION_READ_STATUS;
+}
+
 void PalazzettiComponent::setup() {
   this->publish_connection_(false);
   ESP_LOGCONFIG(TAG, "Palazzetti:");
