@@ -19,11 +19,15 @@ void PalazzettiComponent::request_identity_refresh() {
 }
 
 command::Rejection PalazzettiComponent::request_clock_sync(uint32_t expires_at) {
-  if (this->time_ == nullptr)
+  if (this->time_ == nullptr) {
+    this->publish_command_result_("rejected");
     return command::Rejection::CAPABILITY_UNKNOWN;
+  }
   const auto time = this->time_->now();
-  if (!time.is_valid() || time.year < 2000 || time.year > 2099)
+  if (!time.is_valid() || time.year < 2000 || time.year > 2099) {
+    this->publish_command_result_("rejected");
     return command::Rejection::CAPABILITY_UNKNOWN;
+  }
   const auto rejection = this->command_arbiter_.enqueue(command::Kind::SYNC_CLOCK, 0, expires_at,
                                                           this->command_context_(App.get_loop_component_start_time()));
   if (rejection != command::Rejection::ACCEPTED) {
