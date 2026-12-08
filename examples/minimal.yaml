@@ -46,6 +46,8 @@ text_sensor:
       name: Stove raw status
     identity:
       name: Stove model identity
+    date_time:
+      name: Stove raw clock
 
 sensor:
   - platform: palazzetti

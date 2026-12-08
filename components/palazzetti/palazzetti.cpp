@@ -82,6 +82,12 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
       return;
+    case TransactionKind::TRANSACTION_READ_DATE_TIME:
+      this->publish_date_time_(frame);
+      this->active_transaction_ = this->next_after_date_time_();
+      this->link_state_ = LinkState::LINK_IDLE;
+      this->commit_success_();
+      return;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
       std::memcpy(this->pending_temperatures_.data(), frame.bytes.data() + 1, this->pending_temperatures_.size());
       this->active_transaction_ = TransactionKind::TRANSACTION_READ_TEMPERATURES_SECONDARY;
@@ -124,6 +130,9 @@ void PalazzettiComponent::start_read_(uint32_t now) {
       break;
     case TransactionKind::TRANSACTION_READ_IDENTITY_SECONDARY:
       address = IDENTITY_SECONDARY_ADDRESS;
+      break;
+    case TransactionKind::TRANSACTION_READ_DATE_TIME:
+      address = DATE_TIME_ADDRESS;
       break;
     case TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY:
       address = TEMPERATURES_ADDRESS;
@@ -197,6 +206,29 @@ void PalazzettiComponent::publish_identity_(const protocol::FumisFrame &frame) {
   this->identity_text_sensor_->publish_state(value);
 }
 
+void PalazzettiComponent::publish_date_time_(const protocol::FumisFrame &frame) {
+  if (this->date_time_text_sensor_ == nullptr)
+    return;
+  const uint8_t second = frame.bytes[1];
+  const uint8_t minute = frame.bytes[2];
+  const uint8_t hour = frame.bytes[3];
+  const uint8_t day = frame.bytes[5];
+  const uint8_t month = frame.bytes[6];
+  const uint16_t year = 2000U + frame.bytes[7];
+  const uint8_t days_in_month[] = {0, 31, static_cast<uint8_t>((year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ? 29 : 28),
+                                   31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  if (year > 2099 || month == 0 || month > 12 || day == 0 || day > days_in_month[month] || hour > 23 || minute > 59 ||
+      second > 59) {
+    ESP_LOGW(TAG, "Fumis invalid clock payload");
+    return;
+  }
+  // Keep room for the compiler's worst-case unsigned formatting plus NUL;
+  // validated clock values themselves render as 19 bytes.
+  char value[21];
+  snprintf(value, sizeof(value), "%04u-%02u-%02u %02u:%02u:%02u", year, month, day, hour, minute, second);
+  this->date_time_text_sensor_->publish_state(value);
+}
+
 void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
   this->power_ = frame.bytes[1];
   this->has_power_ = true;
@@ -233,6 +265,12 @@ TransactionKind PalazzettiComponent::next_after_status_() const {
 }
 
 TransactionKind PalazzettiComponent::next_after_identity_() const {
+  if (this->has_date_time_subscribers_())
+    return TransactionKind::TRANSACTION_READ_DATE_TIME;
+  return this->next_after_date_time_();
+}
+
+TransactionKind PalazzettiComponent::next_after_date_time_() const {
   if (this->has_temperature_subscribers_())
     return TransactionKind::TRANSACTION_READ_TEMPERATURES_PRIMARY;
   return this->next_after_temperatures_();
@@ -249,6 +287,8 @@ TransactionKind PalazzettiComponent::next_after_power_() const {
 }
 
 bool PalazzettiComponent::has_identity_subscribers_() const { return this->identity_text_sensor_ != nullptr; }
+
+bool PalazzettiComponent::has_date_time_subscribers_() const { return this->date_time_text_sensor_ != nullptr; }
 
 bool PalazzettiComponent::has_temperature_subscribers_() const {
   for (const auto *sensor : this->temperature_sensors_) {

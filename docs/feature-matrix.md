@@ -21,7 +21,7 @@ This is an exhaustive audit of public methods declared by `Domochip/Palazzetti@4
 | `getDPressData(DPressData&)` | target/actual delta pressure | Controller response | Sign/unit preserved; diagnostic | Sensors | Planned |
 | `getIO(IOData&)` | 4 inputs, 7 outputs | Controller response | Diagnostics; no control mapping | Binary sensors | Planned |
 | `getCounters(CountersData&)` | ignitions, time counters, pellet total | Controller response | Do not invent unknown counter meanings | Sensors/text | Planned |
-| `getDateTime(DateTimeData&)` | stove datetime/week day | Controller response | Validate received calendar before publishing | Text/sensor | Planned |
+| `getDateTime(DateTimeData&)` | stove datetime/week day | Controller response | Validate received calendar before publishing | Text/sensor | Partial: validated raw ISO-like clock text; weekday is not yet exposed; no hardware test |
 | `getChronoData(ChronoData&)` | 6 programs, 7×3 assignments, Chrono flag | Chrono capability | Treat schedule write as transaction; reread after any failure | Schedule dashboard/API | Planned |
 | `getStaticData(StaticData&)` | model/config/capabilities/limits | Initialization | Confirm actual capability only | Diagnostics/capability resolver | Planned |
 | `getModelVersion(ModelVersionData&)` | MOD/VER/CORE/FW date | Controller response | Read-only diagnostic | Text sensors | Partial: `identity` reads raw MOD/VER/CORE over two poll-gated frames; FW date remains unimplemented and no hardware evidence exists |
