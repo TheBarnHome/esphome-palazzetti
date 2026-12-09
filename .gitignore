@@ -8,3 +8,19 @@ __pycache__/
 node_modules/
 frontend/dist/
 examples/.esphome/
+
+# Local ESPHome credentials
+secrets.yaml
+secrets.yaml.*
+
+# Private migration, hardware-validation, and test records (kept local only)
+/PROGRESS.md
+/docs/wpalacontrol-migration.md
+/docs/hardware-validation.md
+/docs/testing.md
+/docs/compilation-report.md
+/docs/ci.md
+
+# Local screenshots and unpublished forum drafts
+/dashboard-capture.png
+/docs/forum-home-assistant-post.md

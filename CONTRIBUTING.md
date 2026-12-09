@@ -12,7 +12,7 @@ This pre-alpha project accepts documentation, test and read-only transport work.
 
 ## Hardware evidence
 
-Hardware work requires prior explicit authorization. Follow [the controlled protocol](docs/hardware-validation.md) and use the [hardware-validation issue form](.github/ISSUE_TEMPLATE/hardware-validation.yml) to record the exact commit, board, measured result and logs.
+Hardware work requires prior explicit authorization. Use the [hardware-validation issue form](.github/ISSUE_TEMPLATE/hardware-validation.yml) to record the exact commit, board, measured result and logs; keep private appliance logs and credentials out of the public repository.
 
 ## Security and appliance safety
 
