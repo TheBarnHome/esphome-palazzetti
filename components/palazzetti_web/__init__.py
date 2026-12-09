@@ -27,7 +27,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.GenerateID(): cv.declare_id(PalazzettiWeb),
         cv.GenerateID(CONF_PALAZZETTI_ID): cv.use_id(palazzetti.PalazzettiComponent),
         cv.GenerateID(CONF_WEB_SERVER_BASE_ID): cv.use_id(web_server_base.WebServerBase),
-        cv.Optional(CONF_LANGUAGE, default="fr"): cv.one_of("fr", lower=True),
+        cv.Optional(CONF_LANGUAGE, default="fr"): cv.one_of("fr", "en", lower=True),
         cv.Optional(CONF_SHOW_ROOM_FAN, default=False): cv.boolean,
     }
 ).extend(cv.COMPONENT_SCHEMA)

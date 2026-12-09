@@ -41,6 +41,15 @@ def test_hydro_dashboard_hides_unavailable_room_fan() -> None:
     assert "q('rawStatus')" not in SOURCE
 
 
+def test_dashboard_language_toggle_persists_across_browser_connections() -> None:
+    assert 'cv.one_of("fr", "en", lower=True)' in CONFIG
+    assert "localStorage.getItem('palazzetti_dashboard_language')" in SOURCE
+    assert "localStorage.setItem('palazzetti_dashboard_language',language)" in SOURCE
+    assert "🇫🇷 FR" in SOURCE and "🇬🇧 EN" in SOURCE
+    assert "data.defaultLanguage === 'en'" in SOURCE
+    assert "Stopped" in SOURCE and "Out of pellets" in SOURCE
+
+
 def test_dashboard_emits_status_as_valid_json_string() -> None:
     assert 'stream->print(ESPHOME_F("\\\""));' in SOURCE
     assert 'stream->print(ESPHOME_F("null"));' in SOURCE
