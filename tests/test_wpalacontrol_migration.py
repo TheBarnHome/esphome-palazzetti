@@ -1,19 +1,22 @@
-"""Keep legacy-device migration documented as a deliberate, read-only-first operation."""
+"""Keep private migration evidence out of the public tree."""
 
 from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
+README = (ROOT / "README.md").read_text()
+GITIGNORE = (ROOT / ".gitignore").read_text()
 
 
-def test_migration_requires_explicit_destructive_approval_and_recovery() -> None:
-    document = (ROOT / "docs" / "wpalacontrol-migration.md").read_text()
-    assert "explicit approval" in document
-    assert "physical access" in document
-    assert "Do not retry automatically" in document
+def test_migration_and_hardware_notes_are_gitignored() -> None:
+    for path in (
+        "/docs/wpalacontrol-migration.md",
+        "/docs/hardware-validation.md",
+        "/PROGRESS.md",
+    ):
+        assert path in GITIGNORE
 
 
-def test_migration_keeps_initial_image_read_only() -> None:
-    document = (ROOT / "docs" / "wpalacontrol-migration.md").read_text()
-    assert "control_enabled: false" in document
-    assert "Do not add a `web_server:` or controls" in document
+def test_public_readme_does_not_link_private_migration_records() -> None:
+    assert "wpalacontrol-migration.md" not in README
+    assert "hardware-validation.md" not in README
