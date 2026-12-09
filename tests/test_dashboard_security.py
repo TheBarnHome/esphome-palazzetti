@@ -45,7 +45,9 @@ def test_dashboard_language_toggle_persists_across_browser_connections() -> None
     assert 'cv.one_of("fr", "en", lower=True)' in CONFIG
     assert "localStorage.getItem('palazzetti_dashboard_language')" in SOURCE
     assert "localStorage.setItem('palazzetti_dashboard_language',language)" in SOURCE
-    assert "🇫🇷 FR" in SOURCE and "🇬🇧 EN" in SOURCE
+    assert ".lang-toggle[data-lang='fr'] .flag" in SOURCE
+    assert ".lang-toggle[data-lang='en'] .flag" in SOURCE
+    assert "id='languageCode'" in SOURCE
     assert "data.defaultLanguage === 'en'" in SOURCE
     assert "Stopped" in SOURCE and "Out of pellets" in SOURCE
 
