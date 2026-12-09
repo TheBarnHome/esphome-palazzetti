@@ -21,12 +21,12 @@ def test_all_public_mutating_methods_are_accounted_for() -> None:
         assert method in MATRIX
 
 
-def test_readme_separates_hydro_evidence_from_untested_registers() -> None:
+def test_readme_keeps_hardware_evidence_aggregated_and_registers_unvalidated() -> None:
     readme = (ROOT / "README.md").read_text()
-    assert "Hardware tested | One Hydro 16 only" in readme
-    assert "not validated" in readme
-    assert "0x203C" in readme
-    assert "not protocol/electrical/hardware validation" in (ROOT / "PROGRESS.md").read_text()
+    assert "Hardware validation | Limited, authorized checks on one Hydro 16 only" in readme
+    assert "Raw-register diagnostics have unknown semantics and are not validated." in readme
+    assert "MOD=18" not in readme
+    assert "0x203C" not in readme
 
 
 def test_auxiliary_registers_are_read_only_diagnostics() -> None:
@@ -35,9 +35,9 @@ def test_auxiliary_registers_are_read_only_diagnostics() -> None:
     readme = (ROOT / "README.md").read_text()
     for address in ("0x2066", "0x206E", "0x2076", "0x2082", "0x203C"):
         assert address in header
-        assert address in readme
+        assert address not in readme
     assert "TRANSACTION_READ_AUX_" in source
-    assert "not validated" in readme
+    assert "Raw-register diagnostics have unknown semantics and are not validated." in readme
 
 
 def test_climate_power_presets_delegate_to_guarded_power_control() -> None:

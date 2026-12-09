@@ -6,9 +6,11 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 
 
-def test_contributing_links_the_hardware_protocol() -> None:
+def test_contributing_keeps_hardware_logs_local_and_requires_authorization() -> None:
     contributing = (ROOT / "CONTRIBUTING.md").read_text()
-    assert "hardware-validation.md" in contributing
+    assert "hardware-validation.md" not in contributing
+    assert "hardware-validation issue form" in contributing
+    assert "keep private appliance logs and credentials out of the public repository" in contributing
     assert "Do not add a control entity" in contributing
 
 
