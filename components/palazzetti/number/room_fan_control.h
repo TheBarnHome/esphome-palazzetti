@@ -1,18 +1,12 @@
 #pragma once
 
 #include "esphome/components/number/number.h"
+#include "esphome/core/helpers.h"
 
 namespace esphome::palazzetti {
-
 class PalazzettiComponent;
-
-class PowerControlNumber final : public number::Number {
- public:
-  void set_parent(PalazzettiComponent *parent) { this->parent_ = parent; }
-
+class RoomFanControlNumber final : public number::Number, public Parented<PalazzettiComponent> {
  protected:
   void control(float value) override;
-  PalazzettiComponent *parent_{nullptr};
 };
-
 }  // namespace esphome::palazzetti

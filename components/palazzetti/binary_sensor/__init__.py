@@ -8,7 +8,7 @@ from esphome.components import binary_sensor
 from esphome.const import CONF_ID
 from esphome.types import ConfigType
 
-from . import DOMAIN, PalazzettiComponent
+from .. import DOMAIN, PalazzettiComponent
 
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"

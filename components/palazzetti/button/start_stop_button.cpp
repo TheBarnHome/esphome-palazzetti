@@ -1,5 +1,5 @@
 #include "start_stop_button.h"
-#include "palazzetti.h"
+#include "../palazzetti.h"
 #include "esphome/core/application.h"
 namespace esphome::palazzetti {
 void StartStopButton::press_action() {

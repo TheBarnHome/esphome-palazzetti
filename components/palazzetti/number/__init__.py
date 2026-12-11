@@ -8,7 +8,7 @@ from esphome.components import number
 from esphome.const import CONF_ID
 from esphome.types import ConfigType
 
-from . import DOMAIN, PalazzettiComponent
+from .. import DOMAIN, PalazzettiComponent
 
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"
@@ -17,9 +17,9 @@ CONF_SETPOINT_CONTROL = "setpoint_control"
 CONF_ROOM_FAN_CONTROL = "room_fan_control"
 
 palazzetti_ns = cg.esphome_ns.namespace(DOMAIN)
-PowerControlNumber = palazzetti_ns.class_("PowerControlNumber", number.Number)
-SetpointControlNumber = palazzetti_ns.class_("SetpointControlNumber", number.Number)
-RoomFanControlNumber = palazzetti_ns.class_("RoomFanControlNumber", number.Number)
+PowerControlNumber = palazzetti_ns.class_("PowerControlNumber", number.Number, cg.Parented.template(PalazzettiComponent))
+SetpointControlNumber = palazzetti_ns.class_("SetpointControlNumber", number.Number, cg.Parented.template(PalazzettiComponent))
+RoomFanControlNumber = palazzetti_ns.class_("RoomFanControlNumber", number.Number, cg.Parented.template(PalazzettiComponent))
 
 CONFIG_SCHEMA = cv.Schema(
     {

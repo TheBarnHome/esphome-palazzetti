@@ -1,11 +1,13 @@
 #pragma once
+
+#include "esphome/core/helpers.h"
 #include <cmath>
 #include "esphome/components/climate/climate.h"
 namespace esphome::palazzetti {
 class PalazzettiComponent;
-class PalazzettiClimate final : public climate::Climate {
+class PalazzettiClimate final : public climate::Climate, public Parented<PalazzettiComponent> {
  public:
-  explicit PalazzettiClimate(PalazzettiComponent *parent) : parent_(parent) {
+  explicit PalazzettiClimate(PalazzettiComponent *parent) : Parented(parent) {
     this->current_temperature = NAN;
     this->set_supported_custom_presets({"Power 1", "Power 2", "Power 3", "Power 4", "Power 5"});
   }
@@ -16,6 +18,5 @@ class PalazzettiClimate final : public climate::Climate {
  protected:
   climate::ClimateTraits traits() override;
   void control(const climate::ClimateCall &call) override;
-  PalazzettiComponent *parent_;
 };
 }  // namespace esphome::palazzetti

@@ -8,7 +8,7 @@ from esphome.components import button
 from esphome.const import CONF_ID
 from esphome.types import ConfigType
 
-from . import DOMAIN, PalazzettiComponent
+from .. import DOMAIN, PalazzettiComponent
 
 DEPENDENCIES = [DOMAIN]
 CONF_PALAZZETTI_ID = "palazzetti_id"
@@ -17,9 +17,9 @@ CONF_SYNC_CLOCK = "sync_clock"
 CONF_START = "start"
 CONF_STOP = "stop"
 
-RefreshIdentityButton = cg.esphome_ns.namespace(DOMAIN).class_("RefreshIdentityButton", button.Button)
-ClockSyncButton = cg.esphome_ns.namespace(DOMAIN).class_("ClockSyncButton", button.Button)
-StartStopButton = cg.esphome_ns.namespace(DOMAIN).class_("StartStopButton", button.Button)
+RefreshIdentityButton = cg.esphome_ns.namespace(DOMAIN).class_("RefreshIdentityButton", button.Button, cg.Parented.template(PalazzettiComponent))
+ClockSyncButton = cg.esphome_ns.namespace(DOMAIN).class_("ClockSyncButton", button.Button, cg.Parented.template(PalazzettiComponent))
+StartStopButton = cg.esphome_ns.namespace(DOMAIN).class_("StartStopButton", button.Button, cg.Parented.template(PalazzettiComponent))
 
 CONFIG_SCHEMA = cv.Schema(
     {

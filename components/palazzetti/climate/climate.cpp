@@ -1,5 +1,5 @@
 #include "climate.h"
-#include "palazzetti.h"
+#include "../palazzetti.h"
 #include "esphome/core/application.h"
 #include <cstring>
 namespace esphome::palazzetti {

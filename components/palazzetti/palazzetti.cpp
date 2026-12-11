@@ -1,5 +1,7 @@
 #include "palazzetti.h"
-#include "climate.h"
+#ifdef USE_PALAZZETTI_CLIMATE
+#include "climate/climate.h"
+#endif
 #include "esphome/components/time/real_time_clock.h"
 
 #include <cstring>
@@ -182,11 +184,13 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
     case TransactionKind::TRANSACTION_READ_STATUS:
       this->last_status_ = frame.word_at(1);
       this->publish_status_(this->last_status_);
+#ifdef USE_PALAZZETTI_CLIMATE
       if (this->climate_ != nullptr) {
         this->climate_->update_status(this->last_status_);
         if (this->has_temperatures_)
           this->climate_->update_temperature(this->temperatures_[0]);
       }
+#endif
       this->active_transaction_ = this->next_after_status_();
       this->link_state_ = LinkState::LINK_IDLE;
       this->commit_success_();
@@ -319,8 +323,10 @@ void PalazzettiComponent::handle_frame_(const protocol::FumisFrame &frame, uint3
         this->setpoint_candidate_1c54_raw_sensor_->publish_state(frame.bytes[1]);
       if (this->setpoint_control_number_ != nullptr)
         this->setpoint_control_number_->publish_state(frame.bytes[1]);
+#ifdef USE_PALAZZETTI_CLIMATE
       if (this->climate_ != nullptr)
         this->climate_->update_target(frame.bytes[1]);
+#endif
       this->active_transaction_ = this->ui_config_raw_sensor_ != nullptr ? TransactionKind::TRANSACTION_READ_UI_CONFIG
                                                                            : TransactionKind::TRANSACTION_NONE;
       this->link_state_ = LinkState::LINK_IDLE;
@@ -675,8 +681,10 @@ void PalazzettiComponent::publish_power_(const protocol::FumisFrame &frame) {
     this->power_sensor_->publish_state(this->power_);
   if (this->power_control_number_ != nullptr)
     this->power_control_number_->publish_state(this->power_);
+#ifdef USE_PALAZZETTI_CLIMATE
   if (this->climate_ != nullptr)
     this->climate_->update_power(this->power_);
+#endif
 }
 
 void PalazzettiComponent::publish_fans_(const protocol::FumisFrame &frame) {

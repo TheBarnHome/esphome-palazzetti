@@ -41,8 +41,8 @@ def test_auxiliary_registers_are_read_only_diagnostics() -> None:
 
 
 def test_climate_power_presets_delegate_to_guarded_power_control() -> None:
-    climate = (ROOT / "components" / "palazzetti" / "climate.cpp").read_text()
-    climate_header = (ROOT / "components" / "palazzetti" / "climate.h").read_text()
+    climate = (ROOT / "components" / "palazzetti" / "climate" / "climate.cpp").read_text()
+    climate_header = (ROOT / "components" / "palazzetti" / "climate" / "climate.h").read_text()
     hub = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     for power in range(1, 6):
         assert f'"Power {power}"' in climate_header
@@ -72,7 +72,7 @@ def test_power_write_accepts_esp8266_assumed_uart_flush() -> None:
 def test_pellet_counter_is_unsigned_word_with_verified_kg_metadata() -> None:
     source = (ROOT / "components" / "palazzetti" / "palazzetti.cpp").read_text()
     header = (ROOT / "components" / "palazzetti" / "palazzetti.h").read_text()
-    schema = (ROOT / "components" / "palazzetti" / "sensor.py").read_text()
+    schema = (ROOT / "components" / "palazzetti" / "sensor" / "__init__.py").read_text()
     assert "PELLET_QUANTITY_USED_ADDRESS = 0x2002" in header
     assert "pellet_quantity_used_raw_sensor_->publish_state(frame.word_at(1))" in source
     assert '"pellet_quantity_used_raw"' in schema

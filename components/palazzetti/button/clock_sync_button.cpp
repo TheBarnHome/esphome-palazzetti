@@ -1,5 +1,5 @@
 #include "clock_sync_button.h"
-#include "palazzetti.h"
+#include "../palazzetti.h"
 #include "esphome/core/application.h"
 
 namespace esphome::palazzetti {

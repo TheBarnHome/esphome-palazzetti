@@ -1,5 +1,5 @@
 #include "setpoint_control.h"
-#include "palazzetti.h"
+#include "../palazzetti.h"
 #include "esphome/core/application.h"
 #include "esphome/core/log.h"
 namespace esphome::palazzetti {

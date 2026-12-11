@@ -31,7 +31,7 @@ def test_start_stop_predicates_reject_alarm_status_as_confirmation() -> None:
 
 
 def test_climate_reuses_only_gated_native_commands() -> None:
-    source = (ROOT / "components" / "palazzetti" / "climate.cpp").read_text()
+    source = (ROOT / "components" / "palazzetti" / "climate" / "climate.cpp").read_text()
     assert "request_setpoint" in source
     assert "request_start" in source
     assert "request_stop" in source
@@ -40,7 +40,7 @@ def test_climate_reuses_only_gated_native_commands() -> None:
 
 def test_pellet_counter_is_a_verified_read_only_kg_total() -> None:
     design = (ROOT / "docs" / "control-design.md").read_text()
-    source = (ROOT / "components" / "palazzetti" / "sensor.py").read_text()
+    source = (ROOT / "components" / "palazzetti" / "sensor" / "__init__.py").read_text()
     assert "directly kilograms" in design
     assert 'unit_of_measurement="kg"' in source
     assert 'state_class="total_increasing"' in source
